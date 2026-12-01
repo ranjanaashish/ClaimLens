@@ -163,11 +163,25 @@ def _run_vlm(
 # RAG / LLM text turn
 # ---------------------------------------------------------------------------
 
+_RAG_REACT_ENGINE = None
+
+
+def _get_rag_react_engine():
+    global _RAG_REACT_ENGINE
+    if _RAG_REACT_ENGINE is None:
+        from pathlib import Path
+        from core.insqa_tools import RAGReActEngine
+        kb_dir = Path(__file__).parent.parent / "data" / "knowledge_base"
+        _RAG_REACT_ENGINE = RAGReActEngine(kb_dir, max_iterations=3, top_k_per_hop=3)
+    return _RAG_REACT_ENGINE
+
+
 def _run_llm(
     prompt: str,
     history: list[dict],
     settings: dict[str, Any],
 ) -> ChatResponse:
+    from pathlib import Path
     provider = settings.get("llm_provider", "stub")
     model = settings.get("llm_model", "stub")
     api_key = settings.get("llm_api_key") or None
@@ -179,7 +193,7 @@ def _run_llm(
     citations_data: list[dict] = []
     context = ""
 
-    # 1. Retrieve domain knowledge from RAG index
+    # 1. Retrieve domain knowledge via single-shot RAG + multi-hop RAG-ReAct
     if enable_rag:
         try:
             from core.rag_agent import retrieve_context
@@ -189,8 +203,46 @@ def _run_llm(
         except Exception as exc:
             print(f"[RAG] Context retrieval error: {exc}")
 
-    # In stub mode, use canned response with citations
+        if _has_keywords(prompt, _DAMAGE_KEYWORDS | _POLICY_KEYWORDS):
+            try:
+                rr_engine = _get_rag_react_engine()
+                rr_hits = rr_engine.run(prompt)
+                if rr_hits.cited_sources:
+                    existing_snippets = {c.get("snippet", "")[:80] for c in citations_data}
+                    for s_src in rr_hits.cited_sources:
+                        if s_src not in sources:
+                            sources.append(s_src)
+                    if rr_hits.answer and rr_hits.answer[:80] not in existing_snippets:
+                        context = (context + "\n\n---\n\nMulti-Hop Clause Trace:\n" + rr_hits.answer).strip()
+            except Exception as exc:
+                print(f"[RAG-ReAct] Multi-hop retrieval notice: {exc}")
+
+    # Optional structured Database QA augmentation via SQL-ReAct on feedback.db
+    sql_context = ""
+    db_path = Path(__file__).parent.parent / "data" / "feedback.db"
+    p_low = prompt.lower()
+    if db_path.exists() and any(k in p_low for k in ("feedback database", "feedback records", "how many overrides", "feedback stats", "database summary")):
+        try:
+            from core.insqa_tools import SQLReActEngine
+            sql_eng = SQLReActEngine(db_path, max_iterations=2, preview_k=5)
+            sql_res = sql_eng.run(prompt)
+            if sql_res.row_count > 0:
+                sql_context = (
+                    f"Executed SQL: {sql_res.executed_sql}\n"
+                    f"{sql_res.answer}"
+                )
+        except Exception as exc:
+            print(f"[SQL-ReAct] DB lookup notice: {exc}")
+
+    # In stub mode, use canned response with citations (or verified DB result if queried)
     if provider == "stub" or model == "stub":
+        if sql_context:
+            return ChatResponse(
+                type="text",
+                text=f"**Feedback Database Query Result (feedback.db)**\n\n{sql_context}",
+                sources=["feedback.db"] + sources,
+                citations=citations,
+            )
         try:
             from core.rag_agent import query
             answer_rag, stub_cits = query(
@@ -228,6 +280,13 @@ def _run_llm(
             f"{context}\n"
             "--- END KNOWLEDGE BASE EXCERPTS ---\n"
             "Please ground your vehicle/insurance explanation in these verified domain documents and cite the sources."
+        )
+    if sql_context:
+        system += (
+            "\n\n--- VERIFIED FEEDBACK DATABASE QUERY RESULT (feedback.db) ---\n"
+            f"{sql_context}\n"
+            "--- END FEEDBACK DATABASE RESULT ---\n"
+            "Report ONLY the exact figures, counts, and breakdown returned above from feedback.db. Do not invent or extrapolate statistics not shown above."
         )
 
     messages = []

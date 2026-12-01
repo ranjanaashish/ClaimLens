@@ -36,3 +36,6 @@ jobs:
 
     - name: Run Dataset Ingestion Tests
       run: python tests/test_tsv_loader.py
+
+    - name: Run InsQABench ReAct & Math Evaluation Tests
+      run: python tests/test_insqa_tools.py

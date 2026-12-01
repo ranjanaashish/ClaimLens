@@ -369,3 +369,52 @@ with col_info:
     }
     ```
     """)
+
+# ---------------------------------------------------------------------------
+# 10. InsQABench Clause QA & Database QA Benchmark Comparison
+# ---------------------------------------------------------------------------
+
+INSQA_PATH = Path(__file__).parent.parent / "data" / "insqa_eval_results.json"
+if INSQA_PATH.exists():
+    try:
+        insqa_data = json.loads(INSQA_PATH.read_text(encoding="utf-8"))
+        st.divider()
+        st.subheader("InsQABench Clause QA & Database QA Evaluation")
+        st.caption(
+            f"Automated benchmark over {insqa_data['kb_corpus']['total_docs']} policy/taxonomy documents "
+            f"({insqa_data['kb_corpus']['total_parsed_paragraphs']} traceable clause paragraphs) and relational claims schemas."
+        )
+
+        c_base = insqa_data["clause_qa"]["standard_rag"]
+        c_react = insqa_data["clause_qa"]["rag_react"]
+        d_base = insqa_data["database_qa"]["two_round_sql"]
+        d_react = insqa_data["database_qa"]["sql_react"]
+
+        m1, m2, m3, m4 = st.columns(4)
+        m1.metric("RAG-ReAct Rubric AVG", f"{c_react['AVG']:.2f}", delta=f"+{c_react['AVG'] - c_base['AVG']:.2f} vs Single-Shot RAG")
+        m2.metric("Clause QA Recall", f"{c_react['rec']:.1f}%", delta=f"+{c_react['rec'] - c_base['rec']:.1f}%")
+        m3.metric("Clause QA Clarity (CLR)", f"{c_react['CLR']:.2f}", delta=f"+{c_react['CLR'] - c_base['CLR']:.2f}")
+        m4.metric("SQL-ReAct Exec Accuracy", f"{d_react['exec_accuracy']:.1f}%", delta=f"+{d_react['exec_accuracy'] - d_base['exec_accuracy']:.1f}% vs 2-Round SQL")
+
+        col_iq1, col_iq2 = st.columns(2, gap="large")
+        with col_iq1:
+            iq_metrics = ["Recall", "ROUGE-L", "Accuracy (ACC)", "Completeness (CPL)", "Clarity (CLR)"]
+            iq_keys = ["rec", "rouge_l", "ACC", "CPL", "CLR"]
+            fig_c = go.Figure(data=[
+                go.Bar(name="Standard Single-Shot RAG", x=iq_metrics, y=[c_base[k] for k in iq_keys], marker_color="#64748b"),
+                go.Bar(name="RAG-ReAct (Enhanced)", x=iq_metrics, y=[c_react[k] for k in iq_keys], marker_color="#2563eb"),
+            ])
+            fig_c.update_layout(barmode="group", yaxis_title="Score (%)", height=320, margin=dict(t=20, b=40), legend=dict(orientation="h", y=-0.22))
+            st.plotly_chart(fig_c, use_container_width=True)
+
+        with col_iq2:
+            db_metrics = ["Execution Accuracy", "ROUGE-1", "ROUGE-L"]
+            db_keys = ["exec_accuracy", "rouge_1", "rouge_l"]
+            fig_d = go.Figure(data=[
+                go.Bar(name="Two-Round SQL Baseline", x=db_metrics, y=[d_base[k] for k in db_keys], marker_color="#d97706"),
+                go.Bar(name="SQL-ReAct (Fuzzy Recovery)", x=db_metrics, y=[d_react[k] for k in db_keys], marker_color="#059669"),
+            ])
+            fig_d.update_layout(barmode="group", yaxis_title="Score (%)", height=320, margin=dict(t=20, b=40), legend=dict(orientation="h", y=-0.22))
+            st.plotly_chart(fig_d, use_container_width=True)
+    except Exception:
+        pass

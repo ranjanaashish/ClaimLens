@@ -55,14 +55,14 @@ def _init():
         "theme":               "dark",
         "vlm_backend":         "gemini",
         "gemini_api_key":      "",  # Kept empty in session state; host secret is used on backend without DOM exposure
-        "gemini_vlm_model":    "gemini-3.6-flash",
+        "gemini_vlm_model":    "gemini-3.5-flash-lite",
         "openrouter_vlm_key":  "",
         "openrouter_vlm_model": "meta-llama/llama-3.2-11b-vision-instruct:free",
         "openai_vlm_key":      "",
         "openai_vlm_model":    "gpt-4o-mini",
         "ollama_vlm_model":    "llava",
         "llm_provider":        "gemini",
-        "llm_model":           "gemini-3.6-flash",
+        "llm_model":           "gemini-3.5-flash-lite",
         "llm_api_key":         "",  # Kept empty in session state; host secret is used on backend without DOM exposure
         "ollama_base_url":     "http://localhost:11434",
         "vlm_rest_endpoint":   "http://localhost:8000/assess",
@@ -84,7 +84,7 @@ _init()
 # ---------------------------------------------------------------------------
 
 _PROVIDERS = {
-    "gemini":     ("Google Gemini",   ["gemini-3.6-flash", "gemini-3.7-flash", "gemini-3.5-flash", "gemini-flash-latest"]),
+    "gemini":     ("Google Gemini",   ["gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.7-flash", "gemini-3.5-flash", "gemini-flash-latest"]),
     "stub":       ("Stub (demo)",     ["stub"]),
     "openrouter": ("OpenRouter",      ["meta-llama/llama-3.1-8b-instruct:free", "qwen/qwen-2.5-72b-instruct:free"]),
     "ollama":     ("Ollama (local)",  ["mistral", "llama3", "qwen2.5"]),
@@ -93,8 +93,8 @@ _PROVIDERS = {
 
 _VLM_BACKENDS = {
     "gemini": ("Google Gemini Vision", [
-        "gemini-3.6-flash", "gemini-3.7-flash",
-        "gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-flash-latest",
+        "gemini-3.5-flash-lite", "gemini-3.6-flash",
+        "gemini-3.7-flash", "gemini-3.5-flash", "gemini-flash-latest",
     ]),
     "stub":       ("Stub (instant demo)", ["stub"]),
     "openrouter": ("OpenRouter Vision", [

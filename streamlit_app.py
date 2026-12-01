@@ -61,7 +61,7 @@ defaults = {
     "theme":             "dark",
     "vlm_backend":       os.getenv("VLM_BACKEND", "gemini"),
     "gemini_api_key":    "",  # Keep blank in session state; host secret is used on backend without DOM exposure
-    "gemini_vlm_model":  os.getenv("GEMINI_VLM_MODEL", "gemini-3.6-flash"),
+    "gemini_vlm_model":  os.getenv("GEMINI_VLM_MODEL", "gemini-3.5-flash-lite"),
     "openrouter_vlm_key": "",
     "openrouter_vlm_model": "meta-llama/llama-3.2-11b-vision-instruct:free",
     "openai_vlm_key": "",
@@ -69,7 +69,7 @@ defaults = {
     "ollama_vlm_model": "llava",
     "vlm_rest_endpoint": os.getenv("VLM_REST_ENDPOINT", "http://localhost:8000/assess"),
     "llm_provider":      os.getenv("LLM_PROVIDER", "gemini"),
-    "llm_model":         os.getenv("LLM_MODEL", "gemini-3.6-flash"),
+    "llm_model":         os.getenv("LLM_MODEL", "gemini-3.5-flash-lite"),
     "llm_api_key":       "",  # Keep blank in session state; host secret is used on backend without DOM exposure
     "ollama_base_url":   "http://localhost:11434",
     "chat_history":      [],

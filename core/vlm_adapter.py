@@ -323,14 +323,14 @@ def _resolve_gemini_models(api_key: str, preferred: str | None = None) -> list[s
     import google.generativeai as genai
     genai.configure(api_key=api_key)
 
-    # Primary active free-tier vision models
+    # Primary active free-tier vision models (low-latency responsive models prioritized first)
     stable_defaults = [
-        "gemini-3.6-flash",
-        "gemini-3.7-flash",
-        "gemini-3.5-flash",
         "gemini-3.5-flash-lite",
-        "gemini-flash-latest",
+        "gemini-3.6-flash",
+        "gemini-3.5-flash",
+        "gemini-3.7-flash",
         "gemini-flash-lite-latest",
+        "gemini-flash-latest",
         "gemini-2.5-flash",
         "gemini-2.0-flash",
     ]
@@ -506,6 +506,7 @@ def _gemini_assess(
             response = model.generate_content(
                 prompt_parts,
                 generation_config=gen_cfg,
+                request_options={"timeout": 18},
             )
             latency_ms = (time.time() - t0) * 1000
             used_model = m_name
@@ -518,6 +519,7 @@ def _gemini_assess(
                 "modality", "image input", "invalidargument", "400",
                 "429", "quota", "resource_exhausted", "rate limit",
                 "too many requests", "exceeded your current quota",
+                "504", "deadline", "timeout", "503", "unavailable",
             ])
             if is_recoverable:
                 err_clean = re.sub(r'(?:AQ\.[a-zA-Z0-9_-]{15,}|AIzaSy[a-zA-Z0-9_-]{20,}|sk-[a-zA-Z0-9_-]{20,})', '[REDACTED]', str(exc))

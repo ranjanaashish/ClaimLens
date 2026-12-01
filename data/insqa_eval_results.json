@@ -1,0 +1,158 @@
+{
+  "kb_corpus": {
+    "total_docs": 8,
+    "total_parsed_paragraphs": 111,
+    "files": {
+      "agri_insurance_policy.txt": {
+        "chars": 7236,
+        "lines": 88,
+        "paragraphs": 18
+      },
+      "claim_precedents.txt": {
+        "chars": 6227,
+        "lines": 124,
+        "paragraphs": 13
+      },
+      "health_underwriting_guide.txt": {
+        "chars": 3819,
+        "lines": 46,
+        "paragraphs": 9
+      },
+      "liability_traffic_rules.txt": {
+        "chars": 3291,
+        "lines": 51,
+        "paragraphs": 9
+      },
+      "policy_clauses.txt": {
+        "chars": 5250,
+        "lines": 97,
+        "paragraphs": 16
+      },
+      "property_disaster_policy.txt": {
+        "chars": 4086,
+        "lines": 55,
+        "paragraphs": 12
+      },
+      "rubric_severity.txt": {
+        "chars": 3540,
+        "lines": 90,
+        "paragraphs": 18
+      },
+      "taxonomy_v2.txt": {
+        "chars": 4865,
+        "lines": 103,
+        "paragraphs": 16
+      }
+    }
+  },
+  "fine_tuning_samples": 24,
+  "clause_qa": {
+    "n_queries": 10,
+    "n_parsed_paragraphs": 111,
+    "standard_rag": {
+      "prec": 16.12,
+      "rec": 44.55,
+      "f1": 23.6,
+      "rouge_1": 23.6,
+      "rouge_l": 15.7,
+      "source_hit": 100.0,
+      "ACC": 42.81,
+      "CPL": 49.34,
+      "CLR": 75.88,
+      "AVG": 56.01
+    },
+    "rag_react": {
+      "prec": 13.08,
+      "rec": 58.73,
+      "f1": 20.93,
+      "rouge_1": 20.93,
+      "rouge_l": 16.18,
+      "source_hit": 90.0,
+      "ev_hit_at_k": 60.0,
+      "mrr": 0.48,
+      "hops": 2.0,
+      "ACC": 52.08,
+      "CPL": 65.9,
+      "CLR": 87.94,
+      "AVG": 68.64
+    },
+    "dual_objective_loss": {
+      "answer_nll": 8.615,
+      "evidence_nll": 6.0455,
+      "total_loss": 14.6605,
+      "mean_loss": 1.466
+    },
+    "distractor_pools": [
+      {
+        "query": "When is a vehicle declared a total loss and what is the standard voluntary excess?",
+        "gt_id": 53,
+        "pool_size": 6
+      },
+      {
+        "query": "What triggers an automatic SIU fraud referral and within how many hours?",
+        "gt_id": 61,
+        "pool_size": 6
+      },
+      {
+        "query": "What is the report deadline, police report rule, and minimum photo requirement for claims?",
+        "gt_id": 57,
+        "pool_size": 6
+      },
+      {
+        "query": "What conditions classify a vehicle claim as Severe under Severity Rubric v1.3?",
+        "gt_id": 82,
+        "pool_size": 6
+      },
+      {
+        "query": "How is windshield shatter severity classified when no other damage codes are present?",
+        "gt_id": 88,
+        "pool_size": 6
+      },
+      {
+        "query": "What are the labor rate and paint blend cost guidance values for manual validation?",
+        "gt_id": 94,
+        "pool_size": 6
+      },
+      {
+        "query": "How are agricultural crop claims assessed when blight or foliar stress is detected?",
+        "gt_id": 10,
+        "pool_size": 6
+      },
+      {
+        "query": "What is covered under property structural disaster policy for roof and water ingress?",
+        "gt_id": 66,
+        "pool_size": 6
+      },
+      {
+        "query": "What dispute resolution windows apply to informal, formal, and ombudsman appeals?",
+        "gt_id": 62,
+        "pool_size": 6
+      },
+      {
+        "query": "How does ClaimLens handle pre-existing undisclosed damage versus historical inspection damage?",
+        "gt_id": 54,
+        "pool_size": 6
+      }
+    ]
+  },
+  "database_qa": {
+    "n_queries": 5,
+    "two_round_sql": {
+      "exec_accuracy": 40.0,
+      "rouge_1": 23.93,
+      "rouge_l": 23.93
+    },
+    "sql_react": {
+      "exec_accuracy": 100.0,
+      "rouge_1": 46.05,
+      "rouge_l": 46.05
+    }
+  },
+  "figures": [
+    "C:\\Users\\Aashish\\.gemini\\antigravity\\scratch\\vehicle-damage-dashboard\\docs\\figures\\fig_3_1_kb_corpus_distribution.png",
+    "C:\\Users\\Aashish\\.gemini\\antigravity\\scratch\\vehicle-damage-dashboard\\docs\\figures\\fig_4_1_clause_qa_comparison.png",
+    "C:\\Users\\Aashish\\.gemini\\antigravity\\scratch\\vehicle-damage-dashboard\\docs\\figures\\fig_4_2_database_qa_comparison.png",
+    "C:\\Users\\Aashish\\.gemini\\antigravity\\scratch\\vehicle-damage-dashboard\\docs\\figures\\fig_4_3_ins_mmbench_confusion_and_categories.png",
+    "C:\\Users\\Aashish\\.gemini\\antigravity\\scratch\\vehicle-damage-dashboard\\docs\\figures\\fig_4_4_per_class_f1.png"
+  ]
+}

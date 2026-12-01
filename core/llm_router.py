@@ -36,11 +36,11 @@ PROVIDER_REGISTRY: dict[str, dict[str, Any]] = {
     "gemini": {
         "label": "✨ Google Gemini (free tier)",
         "models": [
+            "gemini-3.5-flash-lite",
             "gemini-3.6-flash",
             "gemini-3.7-flash",
             "gemini-3.5-flash",
             "gemini-flash-latest",
-            "gemini-3.5-flash-lite",
             "gemini-2.5-flash",
         ],
         "key_env": "GEMINI_API_KEY",
@@ -178,15 +178,15 @@ def _chat_gemini(
     genai.configure(api_key=api_key)
 
     if model and ("1.5-flash" in model or "tts" in model or "2.0-flash" in model or "2.5-flash" in model):
-        model = "gemini-3.6-flash"
+        model = "gemini-3.5-flash-lite"
 
     candidates = [
         model,
-        "gemini-3.6-flash",
-        "gemini-3.7-flash",
-        "gemini-3.5-flash",
-        "gemini-flash-latest",
         "gemini-3.5-flash-lite",
+        "gemini-3.6-flash",
+        "gemini-3.5-flash",
+        "gemini-3.7-flash",
+        "gemini-flash-latest",
     ]
     dedup: list[str] = []
     for c in candidates:
@@ -208,19 +208,27 @@ def _chat_gemini(
             gmodel = genai.GenerativeModel(m_name, system_instruction=sys_inst)
             chat_session = gmodel.start_chat(history=list(history_template))
             if stream:
-                response = chat_session.send_message(last_user, stream=True, generation_config=gen_cfg)
+                response = chat_session.send_message(
+                    last_user, stream=True, generation_config=gen_cfg, request_options={"timeout": 15}
+                )
                 def _gen():
                     for chunk in response:
                         if chunk.text:
                             yield chunk.text
                 return _gen()
             else:
-                response = chat_session.send_message(last_user, generation_config=gen_cfg)
+                response = chat_session.send_message(
+                    last_user, generation_config=gen_cfg, request_options={"timeout": 15}
+                )
                 return response.text
         except Exception as exc:
             err_str = str(exc).lower()
             last_exc = exc
-            if any(k in err_str for k in ["not found", "404", "unsupported", "not supported", "429", "quota", "resource_exhausted", "rate limit"]):
+            if any(k in err_str for k in [
+                "not found", "404", "unsupported", "not supported",
+                "429", "quota", "resource_exhausted", "rate limit",
+                "504", "deadline", "timeout", "503", "unavailable",
+            ]):
                 print(f"[Gemini chat] Model '{m_name}' unavailable or quota reached, trying next fallback...")
                 continue
             raise exc
