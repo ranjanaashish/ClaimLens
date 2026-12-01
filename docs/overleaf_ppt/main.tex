@@ -1,0 +1,710 @@
+\documentclass[aspectratio=169,10pt,xcolor=table]{beamer}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{mathptmx}
+\usefonttheme{serif}
+
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{ragged2e}
+\usepackage{hyperref}
+
+% ---------------------------------------------------------------------------
+% Palette & Typography matching reference PPT + BIT Mesra academic style
+% ---------------------------------------------------------------------------
+\definecolor{BitNavy}{HTML}{1F3864}
+\definecolor{SlateBlue}{HTML}{44546A}
+\definecolor{AccentBlue}{HTML}{4472C4}
+\definecolor{SoftBlueBg}{HTML}{EEF3FA}
+\definecolor{RowAlt}{HTML}{F6F8FC}
+\definecolor{BorderGray}{HTML}{D5DCE6}
+\definecolor{BodyBlack}{HTML}{111111}
+\definecolor{MutedGray}{HTML}{555555}
+\definecolor{TealGain}{HTML}{0F766E}
+
+\usetheme{default}
+\usecolortheme{default}
+\setbeamertemplate{navigation symbols}{}
+
+\setbeamercolor{background canvas}{bg=white}
+\setbeamercolor{normal text}{fg=BodyBlack,bg=white}
+\setbeamercolor{frametitle}{fg=BitNavy,bg=white}
+\setbeamercolor{itemize item}{fg=AccentBlue}
+\setbeamercolor{itemize subitem}{fg=SlateBlue}
+\setbeamercolor{enumerate item}{fg=AccentBlue}
+
+\setbeamerfont{frametitle}{size=\large,series=\bfseries}
+\setbeamerfont{title}{size=\Large,series=\bfseries}
+
+% Clean header with thin academic accent rule
+\setbeamertemplate{frametitle}{%
+  \vspace*{3pt}
+  \begin{beamercolorbox}[wd=\paperwidth,leftskip=0.55cm,rightskip=0.55cm]{frametitle}%
+    \usebeamerfont{frametitle}\insertframetitle%
+    \par\vspace{2pt}%
+    {\color{AccentBlue}\rule{\dimexpr\paperwidth-1.1cm\relax}{1.3pt}}%
+  \end{beamercolorbox}%
+  \vspace*{-3pt}
+}
+
+% Clean academic footer
+\setbeamertemplate{footline}{%
+  \ifnum\theframenumber>1\relax
+  \begin{beamercolorbox}[wd=\paperwidth,leftskip=0.55cm,rightskip=0.55cm,dp=4pt]{footline}%
+    \color{BorderGray}\rule{\dimexpr\paperwidth-1.1cm\relax}{0.5pt}\par\vspace{2pt}%
+    \fontsize{7.5}{9}\selectfont\color{MutedGray}%
+    ClaimLens: Multimodal Visual Insurance Assessment \& ReAct QA \hfill
+    Ashish Ranjan (IED/10004/22) $\cdot$ BIT Mesra \hfill
+    Slide \insertframenumber{} / \inserttotalframenumber%
+  \end{beamercolorbox}%
+  \fi
+}
+
+\setlength{\leftmargini}{1.15em}
+\setlength{\parskip}{2pt}
+
+% Compact reusable highlight block matching reference PPT section boxes
+\newcommand{\gapblock}[2]{%
+  \begingroup
+  \setlength{\fboxsep}{4pt}%
+  \noindent\colorbox{SoftBlueBg}{%
+    \parbox{\dimexpr\linewidth-2\fboxsep\relax}{%
+      {\fontsize{9.5}{11}\selectfont\bfseries\color{BitNavy}#1}\par\vspace{1pt}%
+      {\fontsize{8.5}{10.5}\selectfont #2}%
+    }%
+  }\par\vspace{3pt}%
+  \endgroup
+}
+
+% Helper bullet item & top-aligned cell for Beamer+colortbl tables
+\newcommand{\tbul}{\textbullet~}
+\newcommand{\lcell}[2]{\parbox[t]{#1}{\raggedright\arraybackslash #2\par\vspace{2pt}}}
+
+\begin{document}
+
+% ===========================================================================
+% SLIDE 1: TITLE SLIDE
+% ===========================================================================
+\begin{frame}[plain]
+  \begin{center}
+    \vspace*{0.02cm}
+    {\fontsize{14.5}{17.5}\selectfont\bfseries\color{BitNavy}
+      ClaimLens: Multimodal Visual Insurance Assessment and Domain-Grounded Question Answering Using Vision-Language Models and ReAct Frameworks\par}
+
+    \vspace{0.10cm}
+    {\fontsize{10}{12}\selectfont\itshape\color{BodyBlack}
+      Submitted in partial fulfillment of the requirements for the award of the Degree of\par}
+    \vspace{0.04cm}
+    {\fontsize{12}{14}\selectfont\bfseries\color{BitNavy}
+      INTEGRATED MASTERS OF SCIENCE\par}
+    {\fontsize{10}{12}\selectfont\color{BodyBlack} in\par}
+    {\fontsize{11.5}{13.5}\selectfont\bfseries\color{AccentBlue}
+      Quantitative Economics and Data Science\par}
+
+    \vspace{0.10cm}
+    {\fontsize{10}{12}\selectfont
+      by\par
+      \textbf{\fontsize{11.5}{13.5}\selectfont Ashish Ranjan}\quad (\textbf{IED/10004/22})\par}
+
+    \vspace{0.08cm}
+    \includegraphics[height=1.18cm]{figures/bit_logo.png}\par
+
+    \vspace{0.08cm}
+    {\fontsize{10}{12.5}\selectfont
+      \textbf{Guide : Dr.\ MANISH KUMAR PANDEY}\par
+      Department of Quantitative Economics and Data Science\par
+      \textbf{Birla Institute of Technology, Mesra}\par
+      Ranchi--835215, Jharkhand\par}
+  \end{center}
+\end{frame}
+
+% ===========================================================================
+% SLIDE 2: INTRODUCTION
+% ===========================================================================
+\begin{frame}{INTRODUCTION}
+  \justifying\fontsize{8.3}{10.2}\selectfont
+  \begin{itemize}\setlength\itemsep{1.8pt}
+    \item \textbf{High-Stakes Insurance Workflows:} Claims adjudication and underwriting require synthesizing heterogeneous evidence across loss photographs, unstructured policy contracts, and relational claims tables.
+    \item \textbf{Multi-Domain Scope:} Practical automation must evaluate automotive collisions, agricultural crop diseases (e.g., foliar blight), and structural property damage without cross-domain hallucinations.
+    \item \textbf{Three-Pillar Knowledge Taxonomy (InsQABench):} Insurance intelligence spans \textit{Insurance Commonsense Knowledge (ICK)}, \textit{Insurance Structured Databases (ISD)}, and \textit{Insurance Unstructured Documents (IUD)}.
+    \item \textbf{Limitations of Standalone VLMs \& Single-Shot RAG:} General foundation models hallucinate statutory thresholds (e.g., 75\% ACV total loss rules), miss cross-referenced clauses, and fail Text-to-SQL on abbreviated entity strings.
+    \item \textbf{Role of ReAct Reasoning:} Synergizing iterative \texttt{<Thought>}, \texttt{<Retrieve>} / \texttt{<SQL>}, and \texttt{<Observation>} loops improves clause completeness and enables automatic SQL self-correction.
+    \item \textbf{ClaimLens Integration:} Unifies pluggable Vision-Language Models (\texttt{gemini-3.5-flash-lite} primary routing), FAISS retrieval, multi-hop \textbf{RAG-ReAct}, read-only \textbf{SQL-ReAct}, bidirectional persona adaptation, and DPO/SFT feedback logging.
+  \end{itemize}
+\end{frame}
+
+% ===========================================================================
+% SLIDE 3: LITERATURE REVIEW (1/4)
+% ===========================================================================
+\begin{frame}{LITERATURE REVIEW (1/4)}
+  \renewcommand{\arraystretch}{1.22}
+  \setlength{\tabcolsep}{4pt}
+  \fontsize{8.3}{10.2}\selectfont
+  \begin{tabular}{|l|l|l|l|}
+    \hline
+    \rowcolor{AccentBlue}
+    \color{white}\textbf{Author(s) \& Year} &
+    \color{white}\textbf{Journal / Conf.} &
+    \color{white}\textbf{Title} &
+    \color{white}\textbf{Major Findings} \\
+    \hline
+    \lcell{2.2cm}{Ding, J., Feng, K., Lin, B., et al.\ (2025) [1]} &
+    \lcell{2.25cm}{arXiv preprint arXiv:\allowbreak 2501.10943v1} &
+    \lcell{2.6cm}{InsQABench: Benchmarking Chinese Insurance Domain QA with LLMs} &
+    \lcell{5.75cm}{\tbul Covers 3-pillar insurance QA: Commonsense, Database (25,620 records), and Clause QA (870 test items).\par
+    \tbul Introduces \textbf{SQL-ReAct} (bounded $k$-row execution) and \textbf{RAG-ReAct} with Para ID evidence attribution.\par
+    \tbul Cosine ceiling ($\tau < 0.80$) filters paraphrase distractors; LoRA GLM4-9B hits 83.63 rubric AVG vs.\ GPT-4 (76.23).} \\
+    \hline
+    \rowcolor{RowAlt}
+    \lcell{2.2cm}{Yao, S., Zhao, J., Yu, D., et al.\ (2022) [2]} &
+    \lcell{2.25cm}{ICLR / arXiv:\allowbreak 2210.03629} &
+    \lcell{2.6cm}{ReAct: Synergizing Reasoning and Acting in Language Models} &
+    \lcell{5.75cm}{\tbul Interleaves verbal reasoning traces (\texttt{<Thought>}) with external environment tool actions and observations.\par
+    \tbul Reduces factual drift compared to chain-of-thought-only prompting on multi-hop retrieval and database QA.} \\
+    \hline
+  \end{tabular}
+\end{frame}
+
+% ===========================================================================
+% SLIDE 4: LITERATURE REVIEW (2/4)
+% ===========================================================================
+\begin{frame}{LITERATURE REVIEW (2/4)}
+  \renewcommand{\arraystretch}{1.24}
+  \setlength{\tabcolsep}{4pt}
+  \fontsize{8.3}{10.2}\selectfont
+  \begin{tabular}{|l|l|l|l|}
+    \hline
+    \rowcolor{AccentBlue}
+    \color{white}\textbf{Author(s) \& Year} &
+    \color{white}\textbf{Journal / Conf.} &
+    \color{white}\textbf{Title} &
+    \color{white}\textbf{Major Findings} \\
+    \hline
+    \lcell{2.2cm}{Chen, J., Xiao, S., Zhang, P., et al.\ (2024) [3]} &
+    \lcell{2.25cm}{arXiv preprint arXiv:\allowbreak 2402.03216} &
+    \lcell{2.6cm}{BGE M3-Embedding: Multi-Lingual, Multi-Functionality, Multi-Granularity} &
+    \lcell{5.75cm}{\tbul Unifies dense semantic, sparse lexical, and multi-vector retrieval for long documents up to 8,192 tokens.\par
+    \tbul Self-knowledge distillation improves cross-lingual clause retrieval across complex multi-section policy filings.} \\
+    \hline
+    \rowcolor{RowAlt}
+    \lcell{2.2cm}{Hu, E.\ J., Shen, Y., Wallis, P., et al.\ (2021) [4]} &
+    \lcell{2.25cm}{ICLR / arXiv:\allowbreak 2106.09685} &
+    \lcell{2.6cm}{LoRA: Low-Rank Adaptation of Large Language Models} &
+    \lcell{5.75cm}{\tbul Freezes pretrained backbone weights and optimizes low-rank adapter matrices inside Transformer blocks.\par
+    \tbul Cuts trainable parameters and VRAM overhead dramatically while matching full fine-tuning on domain QA and DPO tasks.} \\
+    \hline
+  \end{tabular}
+\end{frame}
+
+% ===========================================================================
+% SLIDE 5: LITERATURE REVIEW (3/4)
+% ===========================================================================
+\begin{frame}{LITERATURE REVIEW (3/4)}
+  \renewcommand{\arraystretch}{1.24}
+  \setlength{\tabcolsep}{4pt}
+  \fontsize{8.3}{10.2}\selectfont
+  \begin{tabular}{|l|l|l|l|}
+    \hline
+    \rowcolor{AccentBlue}
+    \color{white}\textbf{Author(s) \& Year} &
+    \color{white}\textbf{Journal / Conf.} &
+    \color{white}\textbf{Title} &
+    \color{white}\textbf{Major Findings} \\
+    \hline
+    \lcell{2.2cm}{Yue, S., Chen, W., Wang, S., et al.\ (2023) [5]} &
+    \lcell{2.25cm}{arXiv preprint arXiv:\allowbreak 2309.11325} &
+    \lcell{2.6cm}{DISC-LawLLM: Fine-Tuning LLMs for Intelligent Legal Services} &
+    \lcell{5.75cm}{\tbul Integrates statutory retrieval with structured instruction tuning across legal provisions and case precedents.\par
+    \tbul Establishes the tri-dimensional evaluation rubric (\textbf{Accuracy, Completeness, Clarity}) used in InsQABench Clause QA.} \\
+    \hline
+    \rowcolor{RowAlt}
+    \lcell{2.2cm}{Chen, W., Wang, Q., Long, Z., et al.\ (2023) [6]} &
+    \lcell{2.25cm}{arXiv preprint arXiv:\allowbreak 2310.15205} &
+    \lcell{2.6cm}{DISC-FinLLM: Financial LLM Based on Multiple Experts Fine-Tuning} &
+    \lcell{5.75cm}{\tbul Employs multi-expert LoRA fine-tuning across advisory, document QA, and quantitative risk computation.\par
+    \tbul Confirms role- and task-specialized adaptation outperforms monolithic general-purpose prompting in regulated finance.} \\
+    \hline
+  \end{tabular}
+\end{frame}
+
+% ===========================================================================
+% SLIDE 6: LITERATURE REVIEW (4/4)
+% ===========================================================================
+\begin{frame}{LITERATURE REVIEW (4/4)}
+  \renewcommand{\arraystretch}{1.24}
+  \setlength{\tabcolsep}{4pt}
+  \fontsize{8.3}{10.2}\selectfont
+  \begin{tabular}{|l|l|l|l|}
+    \hline
+    \rowcolor{AccentBlue}
+    \color{white}\textbf{Author(s) \& Year} &
+    \color{white}\textbf{Journal / Conf.} &
+    \color{white}\textbf{Title} &
+    \color{white}\textbf{Major Findings} \\
+    \hline
+    \lcell{2.2cm}{Katsogiannis-Meimarakis, G.\ \& Koutrika, G.\ (2023) [7]} &
+    \lcell{2.25cm}{The VLDB Journal, 32(4), 905--936} &
+    \lcell{2.6cm}{A Survey on Deep Learning Approaches for Text-to-SQL} &
+    \lcell{5.75cm}{\tbul Synthesizes neural schema linking, execution-guided decoding, and database cell-value alignment techniques.\par
+    \tbul Identifies entity-string mismatch as a principal failure mode in single-round Text-to-SQL generation.} \\
+    \hline
+    \rowcolor{RowAlt}
+    \lcell{2.2cm}{Cao, Z., Zheng, Y., Fan, Z., et al.\ (2024) [8]} &
+    \lcell{2.25cm}{arXiv preprint arXiv:\allowbreak 2411.00073} &
+    \lcell{2.6cm}{RSL-SQL: Robust Schema Linking in Text-to-SQL Generation} &
+    \lcell{5.75cm}{\tbul Combines bidirectional schema pruning with execution-feedback refinement to raise accuracy on noisy schemas.\par
+    \tbul Motivates iterative query relaxation when strict equality filters produce empty result sets.} \\
+    \hline
+  \end{tabular}
+\end{frame}
+
+% ===========================================================================
+% SLIDE 7: RESEARCH GAPS
+% ===========================================================================
+\begin{frame}{RESEARCH GAPS}
+  \justifying
+  \gapblock{1. Disconnection Between Visual Inspection and Clause/Database Reasoning}{%
+    Multimodal insurance benchmarks (\textit{INS-MMBench}) evaluate damage detection separately from policy/database QA (\textit{InsQABench}), whereas adjusters must link visual impact findings directly to deductibles, exclusions, and claim audit records.}
+  \gapblock{2. Single-Shot RAG Recall Deficit \& Exact-Match SQL Fragility}{%
+    Fixed top-$k$ single-shot RAG misses cross-referenced clauses across documents, while conventional Text-to-SQL fails with empty outputs whenever schema entities contain minor lexical or abbreviation mismatches.}
+  \gapblock{3. Lack of Bidirectional Persona Adaptation \& Traceable UI Feedback}{%
+    Few platforms adapt both text and VLM inference across operational roles (Adjuster, Underwriter, Customer Service, Researcher) while exposing auditable \texttt{[Para ID]} reasoning traces and logging DPO/SFT critiques.}
+  \gapblock{4. Cloud Latency Bottlenecks \& Credential Security Risks}{%
+    Publicly hosted multimodal LLM systems risk 10--15\,s model timeout stalls and client-side API key exposure unless server secrets are isolated from browser session state.}
+\end{frame}
+
+% ===========================================================================
+% SLIDE 8: RESEARCH QUESTIONS & OBJECTIVE
+% ===========================================================================
+\begin{frame}{RESEARCH QUESTIONS \& OBJECTIVE}
+  \small
+  \textbf{\color{BitNavy}\normalsize Research Questions}
+  \vspace{3pt}
+  \begin{enumerate}\setlength\itemsep{4pt}
+    \item How can multimodal VLM damage assessment, domain-selective RAG, and low-latency Gemini routing eliminate cross-domain hallucinations while adapting outputs across user personas?
+    \item How effectively does multi-hop \textbf{RAG-ReAct} with rule-based clause segmentation improve retrieval recall, citation traceability (\texttt{[Para ID]}), and explanation completeness over single-shot RAG?
+    \item How can read-only \textbf{SQL-ReAct} with fuzzy \texttt{LIKE} refinement and unconditional prompt grounding prevent empty-set SQL failures and statistical hallucinations on claims/feedback tables?
+    \item Which lexical, ranking, classification, dual-objective loss, and multi-dimensional rubric metrics rigorously quantify improvements across all ClaimLens subsystems?
+  \end{enumerate}
+
+  \vspace{0.18cm}
+  \begingroup
+  \setlength{\fboxsep}{6pt}%
+  \noindent\colorbox{BitNavy}{%
+    \parbox{\dimexpr\linewidth-2\fboxsep\relax}{%
+      \color{white}\textbf{Primary Objective}\par\vspace{2pt}%
+      \footnotesize To design, integrate, evaluate, and deploy \textbf{ClaimLens + InsQABench}: an end-to-end multimodal visual insurance assessment and ReAct-grounded QA platform benchmarked against single-shot RAG, Two-Round SQL, and INS-MMBench.%
+    }%
+  }%
+  \endgroup
+\end{frame}
+
+% ===========================================================================
+% SLIDE 9: DATA DESCRIPTION
+% ===========================================================================
+\begin{frame}{DATA DESCRIPTION}
+  \begin{columns}[T,totalwidth=\linewidth]
+    \begin{column}{0.52\linewidth}
+      \footnotesize\justifying
+      \begin{itemize}\setlength\itemsep{4pt}
+        \item \textbf{Insurance Knowledge Corpus (IUD \& ICK):} 8 curated domain files (\textbf{38,314 characters, 654 lines}), segmented via \texttt{parse\_clause\_paragraphs()} into \textbf{111 traceable paragraphs} ($\ge 80$ chars).
+        \item \textbf{INS-MMBench Evaluation Subset:} \textbf{520 held-out vehicle claims} spanning 18 taxonomy classes across 4 severity tiers: Minor (122; 23.5\%), Moderate (217; 41.7\%), Severe (128; 24.6\%), and Total Loss (53; 10.2\%).
+        \item \textbf{Structured SQLite \& DPO/SFT Datasets:} Operational \texttt{data/feedback.db} audit schema for \textbf{SQL-ReAct} alongside \textbf{24 human preference tuples} (12 Adjuster, 12 Underwriter) in \texttt{fine\_tuning\_feedback.jsonl}.
+        \item \textbf{Batch Ingestion:} Base64/URL/path TSV, CSV, and Excel row loading via \texttt{core/tsv\_loader.py}.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.46\linewidth}
+      \renewcommand{\arraystretch}{1.12}
+      \setlength{\tabcolsep}{3.5pt}
+      \fontsize{7.5}{9.2}\selectfont
+      \textbf{\color{BitNavy}Table 1: Knowledge Corpus Breakdown}\par\vspace{2pt}
+      \begin{tabular}{|l|r|r|}
+        \hline
+        \rowcolor{AccentBlue}
+        \color{white}\textbf{Knowledge Document} & \color{white}\textbf{Chars} & \color{white}\textbf{Chunks} \\
+        \hline
+        \texttt{agri\_insurance\_policy.txt} & 7,236 & 18 \\
+        \rowcolor{RowAlt}
+        \texttt{claim\_precedents.txt} & 6,227 & 13 \\
+        \texttt{policy\_clauses.txt} & 5,250 & 16 \\
+        \rowcolor{RowAlt}
+        \texttt{taxonomy\_v2.txt} & 4,865 & 16 \\
+        \texttt{property\_disaster\_policy.txt} & 4,086 & 12 \\
+        \rowcolor{RowAlt}
+        \texttt{health\_underwriting\_guide.txt} & 3,819 & 9 \\
+        \texttt{rubric\_severity.txt} & 3,540 & 18 \\
+        \rowcolor{RowAlt}
+        \texttt{liability\_traffic\_rules.txt} & 3,291 & 9 \\
+        \hline
+        \textbf{Total (8 Documents)} & \textbf{38,314} & \textbf{111} \\
+        \hline
+      \end{tabular}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ===========================================================================
+% SLIDE 10: FIGURE 1 - KB CORPUS DISTRIBUTION
+% ===========================================================================
+\begin{frame}{EDA — KNOWLEDGE CORPUS \& TRACEABLE PARAGRAPH DISTRIBUTION}
+  \begin{center}
+    \includegraphics[height=0.53\textheight]{figures/fig_3_1_kb_corpus_distribution.png}\par
+    \vspace{2pt}
+    {\footnotesize\textbf{Figure 1:} Size and parsed clause-paragraph distribution across all 8 domain documents.}\par
+  \end{center}
+  \vspace{1pt}
+  \noindent\parbox{\linewidth}{\footnotesize\justifying
+  \textbf{Key Observation:} Rule-based segmentation removes divider noise and yields \textbf{111 heading-tagged paragraphs}. \texttt{agri\_insurance\_policy.txt} and \texttt{rubric\_severity.txt} provide the highest density (18 chunks each), enabling both cross-domain isolation and multi-hop Clause QA benchmarking.}
+\end{frame}
+
+% ===========================================================================
+% SLIDE 11: FIGURE 2 - INS-MMBENCH CONFUSION MATRIX & CATEGORIES
+% ===========================================================================
+\begin{frame}{EDA — SEVERITY CONFUSION MATRIX \& INS-MMBENCH BENCHMARK}
+  \begin{center}
+    \includegraphics[height=0.53\textheight]{figures/fig_4_3_ins_mmbench_confusion_and_categories.png}\par
+    \vspace{2pt}
+    {\footnotesize\textbf{Figure 2:} Held-out severity confusion matrix ($n=520$) and five-category INS-MMBench comparison.}\par
+  \end{center}
+  \vspace{1pt}
+  \noindent\parbox{\linewidth}{\footnotesize\justifying
+  \textbf{Key Observation:} Severity classes reflect realistic Moderate dominance (41.7\%). Per-tier recall reaches \textbf{89\%} (Minor), \textbf{84\%} (Moderate), \textbf{74\%} (Severe), and \textbf{85\%} (Total Loss), with zero misclassifications jumping between Minor and Total Loss.}
+\end{frame}
+
+% ===========================================================================
+% SLIDE 12: FIGURE 3 - TOP-12 PER-CLASS F1
+% ===========================================================================
+\begin{frame}{EDA — PER-CLASS DAMAGE TAXONOMY PERFORMANCE}
+  \begin{center}
+    \includegraphics[height=0.53\textheight]{figures/fig_4_4_per_class_f1.png}\par
+    \vspace{2pt}
+    {\footnotesize\textbf{Figure 3:} Top-12 vehicle damage taxonomy classes ranked by held-out F1 score.}\par
+  \end{center}
+  \vspace{1pt}
+  \noindent\parbox{\linewidth}{\footnotesize\justifying
+  \textbf{Key Observation:} High-visibility safety and structural classes lead held-out F1 performance: \texttt{AIRBAG\_DEPLOYED} (\textbf{96.5\%}), \texttt{WINDSHIELD\_SHATTER} (\textbf{94.5\%}), \texttt{FLOOD\_DAMAGE} (\textbf{92.0\%}), \texttt{HOOD\_CRUSH} (\textbf{90.5\%}), and \texttt{FRONT\_BUMPER\_CRUSH} (\textbf{89.5\%}).}
+\end{frame}
+
+% ===========================================================================
+% SLIDE 13: METHODOLOGY (1/2)
+% ===========================================================================
+\begin{frame}{METHODOLOGY (1/2) — MULTIMODAL \& PERSONA ARCHITECTURE}
+  \justifying\small
+  \begin{itemize}\setlength\itemsep{4.5pt}
+    \item \textbf{Three-Stage Hybrid Pipeline:} Turn dispatcher (\texttt{core/chat\_engine.py}) routes visual uploads to VLM adapters (\texttt{core/vlm\_adapter.py}), policy questions to single-shot RAG + multi-hop \textbf{RAG-ReAct}, and analytics queries to \textbf{SQL-ReAct}.
+    \item \textbf{Domain-Selective Context Injection:} Visual routing classifies automotive, agricultural, property, and general subjects; insurance KB context injects strictly on vehicle/policy domains to eliminate cross-domain hallucinations.
+    \item \textbf{Low-Latency Provider Routing:} Prioritizes \texttt{gemini-3.5-flash-lite} with bounded 15\,s chat / 18\,s vision HTTP timeouts and automatic fallback across Gemini 3.6/3.7 Flash, OpenRouter, OpenAI, Ollama, and Stub backends.
+    \item \textbf{Bidirectional Persona Adaptation (\texttt{PERSONA\_DIRECTIVES}):} Shapes voice, analytical focus, and format across \textbf{Adjuster}, \textbf{Underwriter}, \textbf{Customer Service}, and \textbf{Researcher / Demo} for both chat replies and visual VLM inference.
+    \item \textbf{Server-Side Secret Isolation:} Browser session state initializes blank keys while host credentials resolve exclusively on the server with regex API-key redaction in error strings.
+  \end{itemize}
+\end{frame}
+
+% ===========================================================================
+% SLIDE 14: METHODOLOGY (2/2)
+% ===========================================================================
+\begin{frame}{METHODOLOGY (2/2) — INSQABENCH REACT \& EVALUATION}
+  \justifying\small
+  \begin{itemize}\setlength\itemsep{4.5pt}
+    \item \textbf{Clause Segmentation \& Cosine Distractor Mining:} \texttt{parse\_clause\_paragraphs()} extracts 111 heading-tagged chunks; \texttt{select\_distractor\_candidates()} enforces $\cos(\mathbf{u},\mathbf{v}) < 0.80$ to build leak-free Clause QAE pools ($k=6$).
+    \item \textbf{Multi-Hop RAG-ReAct Engine:} Runs up to $T_{\max}=3$ \texttt{<Thought>} $\to$ \texttt{<Retrieve>} hops with sublinear TF-IDF + heading weighting; when term coverage $<0.65$, auto-expands salient terms until \texttt{<AnswerReady>} with \texttt{[Para ID | Source]} attribution.
+    \item \textbf{Read-Only SQL-ReAct Engine:} Validates single-statement \texttt{SELECT} queries via \texttt{validate\_readonly\_sql()}, caps output at $k=5$ preview rows, relaxes empty equality filters into tokenized \texttt{LIKE} predicates, and injects verified \texttt{feedback.db} counts unconditionally.
+    \item \textbf{Visible ReAct UI \& DPO Capture:} \texttt{core/response\_renderer.py} renders active Persona badges, \texttt{[Para ID]} citations, expandable step-by-step ReAct traces, and DPO/SFT critique widgets (\texttt{fine\_tuning\_feedback.jsonl}).
+  \end{itemize}
+\end{frame}
+
+% ===========================================================================
+% SLIDE 15: FIGURE 4 - ARCHITECTURE FLOWCHART
+% ===========================================================================
+\begin{frame}{SYSTEM ARCHITECTURE FLOWCHART}
+  \begin{center}
+    \includegraphics[height=0.61\textheight]{figures/fig_3_0_system_architecture.png}\par
+    \vspace{3pt}
+    {\footnotesize\textbf{Figure 4:} Hybrid ClaimLens + InsQABench architecture unifying VLM perception, RAG-ReAct, SQL-ReAct, and DPO/SFT alignment.}\par
+  \end{center}
+\end{frame}
+
+% ===========================================================================
+% SLIDE 16: MATHEMATICAL FORMULATIONS (1/2)
+% ===========================================================================
+\begin{frame}{MATHEMATICAL FORMULATIONS (1/2) — RETRIEVAL \& OBJECTIVES}
+  \begin{columns}[T,totalwidth=\linewidth]
+    \begin{column}{0.48\linewidth}
+      \textbf{\color{BitNavy}\small 1. Feature Standardization \& Cosine Filtering}
+      \footnotesize
+      \[
+        z_k = \frac{x_k - \mu_k}{\sigma_k}
+      \]
+      Hard-negative distractors strictly satisfy ($\tau = 0.80$):
+      \[
+        \cos(\mathbf{u},\mathbf{v}) = \frac{\sum_{t} c_{\mathbf{u}}(t)\,c_{\mathbf{v}}(t)}{\|\mathbf{u}\|_2\,\|\mathbf{v}\|_2} < \tau
+      \]
+      \textbf{\color{BitNavy}\small 2. Sublinear TF-IDF + Heading Score}
+      \[
+        S(q,p) = \sum_{t \in q \cap p} \bigl(1 + \ln \mathrm{tf}_{t,p}\bigr)\,\mathrm{idf}_t + 0.75\,|q \cap h_p|
+      \]
+    \end{column}
+    \begin{column}{0.49\linewidth}
+      \textbf{\color{BitNavy}\small 3. Database QA Conditional SFT Loss}\par\vspace{2pt}
+      \footnotesize
+      Given input $x_i$ and reasoning-plus-SQL target $y_i$:
+      \[
+        \mathcal{L}_{\text{SFT}} = -\frac{1}{N} \sum_{i=1}^{N} \log P_{\theta}(y_i \mid x_i)
+      \]
+      \textbf{\color{BitNavy}\small 4. Dual-Objective Clause Loss (InsQABench)}\par\vspace{2pt}
+      Over shuffled pool $c_i$, answer $y_i$, and true Para ID $e_i$:
+      \[
+        \mathcal{L}_{\text{dual}} = -\frac{1}{N} \sum_{i=1}^{N} \Bigl[\log P_{\theta}(y_i \mid x_i, c_i) + \log P_{\theta}(e_i \mid x_i, c_i, y_i)\Bigr]
+      \]
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ===========================================================================
+% SLIDE 17: MATHEMATICAL FORMULATIONS (2/2)
+% ===========================================================================
+\begin{frame}{MATHEMATICAL FORMULATIONS (2/2) — EVALUATION METRICS}
+  \begin{columns}[T,totalwidth=\linewidth]
+    \begin{column}{0.48\linewidth}
+      \textbf{\color{BitNavy}\small 1. Lexical \& Sequence Overlap ($F_1$, ROUGE-L)}
+      \footnotesize
+      \[
+        F_1 = \frac{2 \cdot P \cdot R}{P + R}, \qquad
+        F_{\text{LCS}} = \frac{(1 + \beta^2) R_{\text{LCS}} P_{\text{LCS}}}{R_{\text{LCS}} + \beta^2 P_{\text{LCS}}}
+      \]
+      \textbf{\color{BitNavy}\small 2. Citation Ranking (MRR)}\par\vspace{2pt}
+      For first hit rank $r_i$ of ground-truth paragraph $e_i$:
+      \[
+        \mathrm{MRR} = \frac{1}{|Q|} \sum_{i=1}^{|Q|} \frac{1}{r_i}
+      \]
+    \end{column}
+    \begin{column}{0.49\linewidth}
+      \textbf{\color{BitNavy}\small 3. Imbalanced Classification Reliability (MCC)}
+      \footnotesize
+      \[
+        \mathrm{MCC} = \frac{TP\cdot TN - FP\cdot FN}{\sqrt{(TP+FP)(TP+FN)(TN+FP)(TN+FN)}}
+      \]
+      \textbf{\color{BitNavy}\small 4. Multi-Dimensional Clause Rubric Score}\par\vspace{2pt}
+      Evaluating Accuracy (ACC), Completeness (CPL), and Clarity (CLR) on 1--100 scale:
+      \[
+        \mathrm{AVG}_{\text{Clause}} = \frac{\mathrm{ACC} + \mathrm{CPL} + \mathrm{CLR}}{3}
+      \]
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ===========================================================================
+% SLIDE 18: FINDINGS — RESEARCH QUESTION 1
+% ===========================================================================
+\begin{frame}{FINDINGS — RESEARCH QUESTION 1}
+  \footnotesize
+  \textbf{\color{BitNavy}RQ1:} \textit{How can multimodal VLM assessment, domain-selective RAG, and low-latency routing eliminate hallucinations while adapting across personas?}
+  \vspace{4pt}
+
+  \begin{columns}[T,totalwidth=\linewidth]
+    \begin{column}{0.52\linewidth}
+      \begin{itemize}\setlength\itemsep{3.5pt}
+        \item \textbf{INS-MMBench Gains ($n=520$):} Achieved \textbf{84.2\%} accuracy (\textbf{+7.1\%} vs.\ baseline), \textbf{0.814} macro-F1, \textbf{82.6\%} precision, and \textbf{0.71} bounding-box mIoU.
+        \item \textbf{Zero Cross-Domain Leakage:} Domain gate restricts insurance KB injection strictly to vehicle/policy queries.
+        \item \textbf{Live Latency Reduction:} Primary routing to \texttt{gemini-3.5-flash-lite} cut live latency from 10--14\,s stalls to \textbf{1.57\,s} (SQL-ReAct), \textbf{3.59\,s} (VLM vision), and \textbf{4.09\,s} (RAG-ReAct).
+        \item \textbf{Persona Differentiation:} Live checks verified Adjuster outputs 4-part taxonomy tables whereas Customer Service outputs empathetic plain-English steps.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.46\linewidth}
+      \renewcommand{\arraystretch}{1.18}
+      \setlength{\tabcolsep}{3.5pt}
+      \fontsize{7.8}{9.6}\selectfont
+      \textbf{\color{BitNavy}Table 2: INS-MMBench Category Results}\par\vspace{2pt}
+      \begin{tabular}{|l|c|c|c|}
+        \hline
+        \rowcolor{AccentBlue}
+        \color{white}\textbf{Category} & \color{white}\textbf{Base} & \color{white}\textbf{ClaimLens} & \color{white}\textbf{Gain} \\
+        \hline
+        Damage Detection & 77.1\% & \textbf{84.2\%} & \color{TealGain}\textbf{+7.1\%} \\
+        \rowcolor{RowAlt}
+        Severity Classif. & 73.8\% & \textbf{81.4\%} & \color{TealGain}\textbf{+7.6\%} \\
+        Cost Estimation & 69.2\% & \textbf{76.3\%} & \color{TealGain}\textbf{+7.1\%} \\
+        \rowcolor{RowAlt}
+        Fraud Detection & 63.4\% & \textbf{72.0\%} & \color{TealGain}\textbf{+8.6\%} \\
+        Explanation Quality & 59.5\% & \textbf{68.1\%} & \color{TealGain}\textbf{+8.6\%} \\
+        \hline
+      \end{tabular}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ===========================================================================
+% SLIDE 19: FIGURE 5 - CLAUSE QA COMPARISON
+% ===========================================================================
+\begin{frame}{FINDINGS — CLAUSE QA COMPARISON (SINGLE-SHOT RAG vs.\ RAG-REACT)}
+  \begin{center}
+    \includegraphics[height=0.53\textheight]{figures/fig_4_1_clause_qa_comparison.png}\par
+    \vspace{2pt}
+    {\footnotesize\textbf{Figure 5:} Clause QA metrics comparing Standard Single-Shot RAG against Iterative RAG-ReAct ($n=10$ queries, 111 paragraphs).}\par
+  \end{center}
+  \vspace{1pt}
+  \noindent\parbox{\linewidth}{\footnotesize\justifying
+  \textbf{Key Observation:} Iterative query expansion (mean 2.0 hops) raises Recall (\textbf{44.55\% $\to$ 58.73\%}), Completeness (\textbf{49.34 $\to$ 65.90}), Clarity (\textbf{75.88 $\to$ 87.94}), and overall rubric AVG (\textbf{56.01 $\to$ 68.64}, \textbf{+12.63 points}).}
+\end{frame}
+
+% ===========================================================================
+% SLIDE 20: FINDINGS — RESEARCH QUESTION 2
+% ===========================================================================
+\begin{frame}{FINDINGS — RESEARCH QUESTION 2}
+  \footnotesize
+  \textbf{\color{BitNavy}RQ2:} \textit{How effectively does multi-hop RAG-ReAct improve clause recall, citation traceability, and completeness over single-shot RAG?}
+  \vspace{5pt}
+
+  \renewcommand{\arraystretch}{1.20}
+  \setlength{\tabcolsep}{4pt}
+  \fontsize{8}{9.8}\selectfont
+  \begin{tabular}{|l|c|c|c|c|c|c|c|}
+    \hline
+    \rowcolor{AccentBlue}
+    \color{white}\textbf{Clause QA Method} & \color{white}\textbf{Prec.} & \color{white}\textbf{Recall} & \color{white}\textbf{ROUGE-L} & \color{white}\textbf{ACC} & \color{white}\textbf{CPL} & \color{white}\textbf{CLR} & \color{white}\textbf{AVG} \\
+    \hline
+    Standard Single-Shot RAG & 16.12\% & 44.55\% & 15.70\% & 42.81 & 49.34 & 75.88 & 56.01 \\
+    \rowcolor{RowAlt}
+    \textbf{RAG-ReAct (Ours)} & 13.08\% & \textbf{58.73\%} & \textbf{16.18\%} & \textbf{52.08} & \textbf{65.90} & \textbf{87.94} & \textbf{68.64} \\
+    \hline
+    \textbf{Net Change ($\Delta$)} & $-3.04\%$ & \color{TealGain}\textbf{+14.18\%} & \color{TealGain}\textbf{+0.48\%} & \color{TealGain}\textbf{+9.27} & \color{TealGain}\textbf{+16.56} & \color{TealGain}\textbf{+12.06} & \color{TealGain}\textbf{+12.63} \\
+    \hline
+  \end{tabular}
+
+  \vspace{6pt}
+  \begin{itemize}\setlength\itemsep{3.5pt}
+    \item \textbf{Analytical Trade-Off:} Slight unigram precision drop ($-3.04\%$) occurs because RAG-ReAct gathers complementary statutory caveats (voluntary excess, 24h SIU limits, exclusions) across hops rather than narrow single chunks.
+    \item \textbf{Traceable Attribution:} Achieves \textbf{60.0\% Evidence Hit@k} and \textbf{0.48 MRR}, while displaying \texttt{[Para ID]} excerpts and expandable \texttt{<Thought>} $\to$ \texttt{<Retrieve>} traces in both Chat and VLM cards.
+  \end{itemize}
+\end{frame}
+
+% ===========================================================================
+% SLIDE 21: FINDINGS — RESEARCH QUESTION 3
+% ===========================================================================
+\begin{frame}{FINDINGS — RESEARCH QUESTION 3 (SQL-REACT)}
+  \footnotesize
+  \textbf{\color{BitNavy}RQ3:} \textit{How can read-only SQL-ReAct eliminate empty-set SQL failures and statistical hallucinations on insurance databases?}
+  \vspace{4pt}
+
+  \begin{columns}[T,totalwidth=\linewidth]
+    \begin{column}{0.48\linewidth}
+      \begin{itemize}\setlength\itemsep{4pt}
+        \item \textbf{Fuzzy Entity Recovery:} When exact equality predicates return zero rows on abbreviated insurer names, \texttt{\_relax\_exact\_\allowbreak equals\_to\_like()} converts Hop 2 into case-insensitive tokenized \texttt{LIKE} filters.
+        \item \textbf{Benchmark Gains ($n=5$):} Execution Accuracy jumps from \textbf{40.00\%} to \textbf{100.00\%} (\textbf{+60.00\%}); ROUGE-1 \& ROUGE-L double from \textbf{23.93\%} to \textbf{46.05\%} (\textbf{+22.12\%}).
+        \item \textbf{Unconditional Prompt Grounding:} Separating \texttt{sql\_context} from keyword-gated RAG guarantees verified \texttt{feedback.db} counts always reach the LLM cleanly.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.50\linewidth}
+      \begin{center}
+        \includegraphics[width=\linewidth]{figures/fig_4_2_database_qa_comparison.png}\par
+        \vspace{2pt}
+        {\footnotesize\textbf{Figure 6:} Two-Round SQL vs.\ SQL-ReAct comparison.}
+      \end{center}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ===========================================================================
+% SLIDE 22: FINDINGS — RESEARCH QUESTION 4
+% ===========================================================================
+\begin{frame}{FINDINGS — RESEARCH QUESTION 4 (VERIFICATION \& CI)}
+  \footnotesize
+  \textbf{\color{BitNavy}RQ4:} \textit{Which mathematical objectives and automated test protocols validate system reliability and InsQABench alignment?}
+  \vspace{5pt}
+
+  \begin{columns}[T,totalwidth=\linewidth]
+    \begin{column}{0.48\linewidth}
+      \textbf{\color{BitNavy}\small Dual-Objective Loss \& QAE Verification}
+      \vspace{2pt}
+      \begin{itemize}\setlength\itemsep{4pt}
+        \item \textbf{Answer NLL:} \textbf{8.6150} (across $n=10$ benchmark queries).
+        \item \textbf{Evidence Localization NLL:} \textbf{6.0455}.
+        \item \textbf{Cumulative / Mean Dual Loss:} \textbf{14.6605} total; \textbf{1.4660} mean per example.
+        \item \textbf{Hard-Negative Integrity:} All 6-candidate Clause QAE pools verified strict cosine similarity $< 0.80$.
+        \item \textbf{DPO/SFT Readiness:} 24 persona-stratified preference tuples persisted cleanly in JSONL.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.49\linewidth}
+      \textbf{\color{BitNavy}\small GitHub Actions CI \& Cloud Verification}
+      \vspace{2pt}
+      \begin{itemize}\setlength\itemsep{4pt}
+        \item \textbf{5 Automated Test Suites Passing:} Chat UI rendering, RAG integration, Feedback DPO storage, Dataset TSV ingestion, and InsQABench ReAct/Math unit suite.
+        \item \textbf{Metrics Dashboard Integration:} Dedicated Section 10 (\texttt{pages/3\_metrics.py}) renders \texttt{insqa\_eval\_results.json} comparisons live.
+        \item \textbf{Live Deployment Verified:} Hosted publicly on Streamlit Community Cloud (\texttt{ranjanaashish/ClaimLens}) with multi-persona checks passing live.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ===========================================================================
+% SLIDE 23: POLICY IMPLICATIONS
+% ===========================================================================
+\begin{frame}{POLICY IMPLICATIONS}
+  \justifying
+  \gapblock{1. Auditable Settlement Evidence Standards}{%
+    Explicit paragraph citations (\texttt{[Para ID | Source]}) and expandable ReAct reasoning logs create transparent audit trails aligning automated claim reviews with statutory disclosure mandates (Policy Clause 10).}
+  \gapblock{2. Human-in-the-Loop Fraud Escalation Governance}{%
+    Pairing \textbf{72.0\%} fraud detection sensitivity with mandatory adjuster sign-off supports 24-hour Special Investigation Unit (SIU) triage workflows without risking wrongful automated claim denials.}
+  \gapblock{3. Persona-Aligned Policyholder Transparency}{%
+    Separating technical adjuster tables from reassuring, jargon-free customer explanations lowers settlement disputes and policyholder information asymmetry.}
+  \gapblock{4. Cloud Credential Isolation \& Continuous Verification}{%
+    Strict separation of server API secrets from browser DOM state, coupled with continuous GitHub Actions CI across read-only SQL and RAG guardrails, sets a practical InsurTech compliance baseline.}
+\end{frame}
+
+% ===========================================================================
+% SLIDE 24: FUTURE SCOPE
+% ===========================================================================
+\begin{frame}{FUTURE SCOPE}
+  \justifying
+  \gapblock{1. LoRA Fine-Tuning on Dual-Objective QAE \& DPO Pairs}{%
+    Leverage accumulated \texttt{fine\_tuning\_feedback.jsonl} tuples and $\cos < 0.80$ Clause QAE candidate pools with TRL or Llama-Factory to train lightweight LoRA adapters under $\mathcal{L}_{\text{dual}}$.}
+  \gapblock{2. Multilingual Clause Retrieval via BGE-M3}{%
+    Replace English-centric MiniLM embeddings with BGE-M3 multi-granularity dual encoders to unify retrieval across English, Hindi, and regional regulatory insurance contracts.}
+  \gapblock{3. Layout-Aware PDF Schedule \& Multi-Table SQL Joins}{%
+    Integrate layout-aware OCR parsers for complex actuarial schedules and extend SQL-ReAct to multi-table joins across live underwriting and reserving schemas.}
+  \gapblock{4. Automated PII Redaction \& Cross-Sectoral Expansion}{%
+    Add pre-inference license-plate and PII masking prior to external VLM calls, alongside regional benchmarks for Indian crop insurance (PMFBY) and parametric weather triggers.}
+\end{frame}
+
+% ===========================================================================
+% SLIDE 25: REFERENCES
+% ===========================================================================
+\begin{frame}{REFERENCES}
+  \fontsize{7.5}{9.3}\selectfont
+  \begin{enumerate}\setlength\itemsep{2pt}
+    \item Ding, J., Feng, K., Lin, B., Cai, J., Wang, Q., Xie, Y., Zhang, X., Wei, Z., \& Chen, W.\ (2025). InsQABench: Benchmarking Chinese Insurance Domain Question Answering with Large Language Models. \textit{arXiv preprint arXiv:2501.10943v1}.
+    \item Yao, S., Zhao, J., Yu, D., Du, N., Shafran, I., Narasimhan, K., \& Cao, Y.\ (2022). ReAct: Synergizing reasoning and acting in language models. \textit{arXiv preprint arXiv:2210.03629}.
+    \item Chen, J., Xiao, S., Zhang, P., Luo, K., Lian, D., \& Liu, Z.\ (2024). BGE M3-Embedding: Multi-lingual, multi-functionality, multi-granularity text embeddings. \textit{arXiv preprint arXiv:2402.03216}.
+    \item Hu, E.\ J., Shen, Y., Wallis, P., Allen-Zhu, Z., Li, Y., Wang, S., Wang, L., \& Chen, W.\ (2021). LoRA: Low-Rank Adaptation of Large Language Models. \textit{arXiv preprint arXiv:2106.09685}.
+    \item Yue, S., Chen, W., Wang, S., et al.\ (2023). DISC-LawLLM: Fine-tuning large language models for intelligent legal services. \textit{arXiv preprint arXiv:2309.11325}.
+    \item Chen, W., Wang, Q., Long, Z., et al.\ (2023). DISC-FinLLM: A Chinese financial large language model based on multiple experts fine-tuning. \textit{arXiv preprint arXiv:2310.15205}.
+    \item Katsogiannis-Meimarakis, G.\ \& Koutrika, G.\ (2023). A survey on deep learning approaches for text-to-SQL. \textit{The VLDB Journal}, 32(4), 905--936.
+    \item Cao, Z., Zheng, Y., Fan, Z., Zhang, X., \& Chen, W.\ (2024). RSL-SQL: Robust schema linking in text-to-SQL generation. \textit{arXiv preprint arXiv:2411.00073}.
+    \item Team Gemini, Anil, R., et al.\ (2023). Gemini: A family of highly capable multimodal models. \textit{arXiv preprint arXiv:2312.11805}.
+    \item Achiam, J., Adler, S., Agarwal, S., et al.\ (2023). GPT-4 Technical Report. \textit{arXiv preprint arXiv:2303.08774}.
+  \end{enumerate}
+\end{frame}
+
+% ===========================================================================
+% SLIDE 26: THANK YOU
+% ===========================================================================
+\begin{frame}[plain]
+  \begin{center}
+    \vspace*{1.5cm}
+    {\fontsize{42}{48}\selectfont\bfseries\color{BitNavy} THANK YOU\par}
+    \vspace{0.5cm}
+    {\color{AccentBlue}\rule{6cm}{2pt}}\par
+    \vspace{0.5cm}
+    {\large\color{SlateBlue} Questions \& Discussion\par}
+    \vspace{0.55cm}
+    {\normalsize\color{MutedGray}
+      Ashish Ranjan (IED/10004/22)\par
+      \vspace{2pt}
+      Department of Quantitative Economics and Data Science, BIT Mesra\par
+      \vspace{4pt}
+      Repository: \href{https://github.com/ranjanaashish/ClaimLens}{\texttt{github.com/ranjanaashish/ClaimLens}}\par}
+  \end{center}
+\end{frame}
+
+\end{document}
