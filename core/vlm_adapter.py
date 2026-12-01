@@ -30,6 +30,7 @@ from core.schema import (
     DAMAGE_CODES,
     Severity,
     SEVERITY_COST_RANGES,
+    get_persona_directive,
 )
 
 # ---------------------------------------------------------------------------
@@ -256,7 +257,32 @@ _STUB_PRESETS = [
 ]
 
 
-def _stub_assess(image: Image.Image, latency: float = 0.9, user_prompt: str | None = None) -> AssessmentResult:
+def _build_vlm_prompt(user_prompt: str | None = None, persona: str | None = None) -> str:
+    """Build the unified multimodal prompt enriched with active persona framing."""
+    p_label, p_dir = get_persona_directive(persona)
+    parts = [
+        _VLM_SYSTEM_PROMPT,
+        (
+            f"\n\nACTIVE PERSONA ({p_label}): You are responding as a {p_dir['role']}. "
+            f"Use a {p_dir['tone']} voice. Focus your 'summary', 'table_data' actions, and 'reasoning' on: "
+            f"{p_dir['focus']}."
+        ),
+    ]
+    if user_prompt and user_prompt.strip():
+        parts.append(
+            f"\n\nUSER PROMPT / SPECIFIC QUERY:\n{user_prompt.strip()}\n"
+            "Make sure your 'reasoning' specifically addresses and answers this query with facts and figures, "
+            "while strictly maintaining the required JSON schema."
+        )
+    return "".join(parts)
+
+
+def _stub_assess(
+    image: Image.Image,
+    latency: float = 0.9,
+    user_prompt: str | None = None,
+    persona: str | None = None,
+) -> AssessmentResult:
     """Return a deterministic preset based on image content and domain heuristics."""
     import copy
 
@@ -293,6 +319,30 @@ def _stub_assess(image: Image.Image, latency: float = 0.9, user_prompt: str | No
                 f"Visual inspection of {subj} indicates **{result.status_label or result.severity}**.\n\n"
                 + result.reasoning
             )
+
+    p_label, p_dir = get_persona_directive(persona)
+    sev_txt = result.severity.value if hasattr(result.severity, "value") else str(result.severity)
+    if p_label == "Customer Service":
+        result.summary = (
+            f"We reviewed your photo of {result.subject or 'your vehicle/item'} and noted a {sev_txt.lower()} "
+            f"issue ({result.status_label or 'inspected condition'}). Next steps: share this report with your claims handler "
+            "and schedule a standard inspection estimate."
+        )
+        result.reasoning = (
+            f"**Customer Care Note:** Don't worry — this looks manageable under standard claim review. "
+            f"Estimated range is ${result.cost_range[0]:,}–${result.cost_range[1]:,}.\n\n" + result.reasoning
+        )
+    elif p_label == "Underwriter":
+        result.summary = (
+            f"Underwriting Exposure Snapshot: {sev_txt} tier ({result.status_label or 'assessed'}), "
+            f"indicated loss reserve ${result.cost_range[0]:,}–${result.cost_range[1]:,}, "
+            f"fraud_flag={result.fraud_flag}."
+        )
+    elif p_label == "Researcher / Demo":
+        result.reasoning = (
+            f"**[Persona: {p_label}]** Confidence={result.confidence:.2f}, codes={result.damage_codes}, "
+            f"domain={result.domain}.\n\n" + result.reasoning
+        )
     return result
 
 
@@ -456,6 +506,7 @@ def _gemini_assess(
     api_key: str,
     model_name: str | None = None,
     user_prompt: str | None = None,
+    persona: str | None = None,
 ) -> AssessmentResult:
     """Call Gemini Vision with auto-detection and fallback."""
     try:
@@ -494,14 +545,7 @@ def _gemini_assess(
                     max_output_tokens=4096,
                 )
 
-            prompt_parts = [_VLM_SYSTEM_PROMPT]
-            if user_prompt and user_prompt.strip():
-                prompt_parts.append(
-                    f"\n\nUSER PROMPT / SPECIFIC QUERY:\n{user_prompt.strip()}\n"
-                    "Make sure your 'reasoning' specifically addresses and answers this query with facts and figures, "
-                    "while strictly maintaining the required JSON schema."
-                )
-            prompt_parts.append(img_copy)
+            prompt_parts = [_build_vlm_prompt(user_prompt=user_prompt, persona=persona), img_copy]
 
             response = model.generate_content(
                 prompt_parts,
@@ -630,6 +674,7 @@ def _openai_compat_vision_assess(
     extra_headers: dict | None = None,
     user_prompt: str | None = None,
     backend_label: str = "openai",
+    persona: str | None = None,
 ) -> AssessmentResult:
     """Call an OpenAI-compatible vision endpoint (OpenRouter, OpenAI, etc.)."""
     from openai import OpenAI
@@ -637,13 +682,7 @@ def _openai_compat_vision_assess(
     t0 = time.time()
     b64 = _image_to_base64(image)
 
-    prompt = _VLM_SYSTEM_PROMPT
-    if user_prompt and user_prompt.strip():
-        prompt += (
-            f"\n\nUSER PROMPT / SPECIFIC QUERY:\n{user_prompt.strip()}\n"
-            "Make sure your 'reasoning' specifically addresses and answers this query with facts and figures, "
-            "while strictly maintaining the required JSON schema."
-        )
+    prompt = _build_vlm_prompt(user_prompt=user_prompt, persona=persona)
 
     kwargs: dict[str, Any] = {"api_key": api_key}
     if base_url:
@@ -683,6 +722,7 @@ def _ollama_vision_assess(
     model: str = "llava",
     base_url: str = "http://localhost:11434",
     user_prompt: str | None = None,
+    persona: str | None = None,
 ) -> AssessmentResult:
     """Call Ollama local vision model (llava, llama3.2-vision, minicpm-v, etc.)."""
     import requests
@@ -690,13 +730,7 @@ def _ollama_vision_assess(
     t0 = time.time()
     b64 = _image_to_base64(image)
 
-    prompt = _VLM_SYSTEM_PROMPT
-    if user_prompt and user_prompt.strip():
-        prompt += (
-            f"\n\nUSER PROMPT / SPECIFIC QUERY:\n{user_prompt.strip()}\n"
-            "Make sure your 'reasoning' specifically addresses and answers this query with facts and figures, "
-            "while strictly maintaining the required JSON schema."
-        )
+    prompt = _build_vlm_prompt(user_prompt=user_prompt, persona=persona)
 
     url = base_url.rstrip("/") + "/api/chat"
     payload = {
@@ -760,6 +794,7 @@ def assess_damage(
     ollama_model: str | None = None,
     rest_endpoint: str | None = None,
     user_prompt: str | None = None,
+    persona: str | None = None,
 ) -> AssessmentResult:
     """
     Run vehicle damage assessment on a PIL image across multiple providers:
@@ -768,7 +803,7 @@ def assess_damage(
     backend = (backend or os.getenv("VLM_BACKEND", "stub")).lower()
 
     if backend == "stub":
-        return _stub_assess(image, user_prompt=user_prompt)
+        return _stub_assess(image, user_prompt=user_prompt, persona=persona)
 
     elif backend == "gemini":
         key = gemini_api_key or os.getenv("GEMINI_API_KEY")
@@ -776,7 +811,7 @@ def assess_damage(
             raise ValueError(
                 "Gemini API key required. Pass gemini_api_key= or set GEMINI_API_KEY env var."
             )
-        return _gemini_assess(image, key, gemini_model, user_prompt=user_prompt)
+        return _gemini_assess(image, key, gemini_model, user_prompt=user_prompt, persona=persona)
 
     elif backend == "openrouter":
         key = openrouter_api_key or os.getenv("OPENROUTER_API_KEY")
@@ -791,6 +826,7 @@ def assess_damage(
             extra_headers={"HTTP-Referer": "https://claimlens.local", "X-Title": "ClaimLens"},
             user_prompt=user_prompt,
             backend_label="openrouter",
+            persona=persona,
         )
 
     elif backend == "openai":
@@ -804,6 +840,7 @@ def assess_damage(
             model=m,
             user_prompt=user_prompt,
             backend_label="openai",
+            persona=persona,
         )
 
     elif backend == "ollama":
@@ -814,6 +851,7 @@ def assess_damage(
             model=m,
             base_url=url,
             user_prompt=user_prompt,
+            persona=persona,
         )
 
     elif backend == "rest":

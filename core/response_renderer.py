@@ -94,6 +94,49 @@ def _cost_pct(lo: int, hi: int, max_cost: int = 60_000) -> int:
     return min(100, max(2, int(mid / max_cost * 100)))
 
 
+def _meta_badge_text(metadata: dict | None) -> str:
+    """Build a compact metadata label showing active persona and InsQABench mode."""
+    if not metadata:
+        return ""
+    parts = []
+    if metadata.get("persona"):
+        parts.append(f"Persona: {_esc(metadata['persona'])}")
+    if metadata.get("insqa_mode"):
+        parts.append(_esc(metadata["insqa_mode"]))
+    return " · ".join(parts)
+
+
+def _render_react_trace_html(metadata: dict | None) -> str:
+    """Render an expandable InsQABench ReAct reasoning trace if steps exist."""
+    if not metadata:
+        return ""
+    trace = metadata.get("react_trace") or []
+    if not trace:
+        return ""
+    mode_lbl = _esc(metadata.get("insqa_mode") or "InsQABench ReAct")
+    items = []
+    for stp in trace[:8]:
+        s_num = _esc(stp.get("step", ""))
+        act = _esc(stp.get("action_type", "Step"))
+        tht = _esc(stp.get("thought", ""))
+        obs = _esc(stp.get("observation", ""))
+        items.append(
+            f'<div style="margin:5px 0;padding:6px 10px;background:rgba(255,255,255,0.03);'
+            f'border-left:2px solid var(--accent);border-radius:4px;font-size:11px;">'
+            f'<div style="font-weight:600;color:var(--accent);">Hop {s_num} · &lt;{act}&gt;</div>'
+            f'<div style="color:var(--text-muted);margin-top:2px;"><b>Thought:</b> {tht}</div>'
+            f'<div style="color:var(--text-muted);margin-top:2px;"><b>Observation:</b> {obs[:240]}</div>'
+            f'</div>'
+        )
+    return (
+        f'<details style="margin-top:10px;cursor:pointer;">'
+        f'<summary style="color:var(--accent);font-size:12px;font-weight:500;">'
+        f'{mode_lbl} Reasoning Trace ({len(trace)} steps, expand)</summary>'
+        f'<div style="margin-top:6px;">{"".join(items)}</div>'
+        f'</details>'
+    )
+
+
 # ---------------------------------------------------------------------------
 # Assessment card renderer
 # ---------------------------------------------------------------------------
@@ -155,12 +198,14 @@ def render_assessment_card(response: ChatResponse) -> str:
     if subject:
         sub_line = f'<div class="cl-card-subject">{subject} {("— " + status_label) if status_label else ""}</div>'
 
+    meta_badge = _meta_badge_text(response.metadata)
+    meta_str = f"{backend} · {latency:.0f} ms" + (f" · {meta_badge}" if meta_badge else "")
     header = f"""<div class="cl-card-header">
   <div>
     <div class="cl-card-domain-label">{domain_title}</div>
     {sub_line}
   </div>
-  <span class="cl-card-meta">{backend} · {latency:.0f} ms</span>
+  <span class="cl-card-meta">{meta_str}</span>
 </div>"""
 
     # ── Annotated image ──────────────────────────────────────────────────────
@@ -455,6 +500,12 @@ def render_assessment_card(response: ChatResponse) -> str:
   </details>
 </div>"""
 
+    trace_html = _render_react_trace_html(response.metadata)
+    if rag_section and trace_html:
+        rag_section = rag_section.replace("</details>\n</div>", f"</details>\n  {trace_html}\n</div>", 1)
+    elif trace_html:
+        rag_section = f'<div class="cl-card-section"><div class="cl-section-label">Knowledge Sources</div>{trace_html}</div>'
+
     html_out = f"""<div class="cl-msg-ai">
   <div class="cl-card">
     {header}
@@ -477,6 +528,13 @@ def render_assessment_card(response: ChatResponse) -> str:
 def render_text_card(response: ChatResponse) -> str:
     body = response.text or ""
     body_html = _markdown_to_html(body)
+
+    badge = _meta_badge_text(response.metadata)
+    badge_html = (
+        f'<div style="font-size:11px;color:var(--text-muted);margin-bottom:8px;'
+        f'padding-bottom:6px;border-bottom:1px solid var(--border-def);">{badge}</div>'
+        if badge else ""
+    )
 
     sources_html = ""
     if response.citations:
@@ -504,10 +562,14 @@ def render_text_card(response: ChatResponse) -> str:
         )
         sources_html = f'<div class="cl-sources">Sources: {links}</div>'
 
+    trace_html = _render_react_trace_html(response.metadata)
+
     html_out = f"""<div class="cl-msg-ai">
   <div class="cl-text-card">
+    {badge_html}
     {body_html}
     {sources_html}
+    {trace_html}
   </div>
 </div>"""
     return textwrap.dedent(html_out).strip()

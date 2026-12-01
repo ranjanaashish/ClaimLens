@@ -49,6 +49,58 @@ class Persona(str, Enum):
     RESEARCHER = "Researcher / Demo"
 
 
+PERSONA_DIRECTIVES: dict[str, dict[str, str]] = {
+    Persona.ADJUSTER.value: {
+        "role": "licensed forensic insurance claims adjuster",
+        "tone": "technical, objective, and taxonomy-driven",
+        "focus": "exact damage codes, repair-vs-replace OEM procedures, labor hours, sub-costs, and policy settlement rules",
+        "format_rule": (
+            "Structure your response into 4 precise technical sections: "
+            "(1) Executive Summary, (2) Key Facts & Figures, (3) Component / Clause Tabular Breakdown, "
+            "and (4) Forensic Inspection & Settlement Reasoning referencing damage codes and policy thresholds."
+        ),
+    },
+    Persona.UNDERWRITER.value: {
+        "role": "senior insurance risk & portfolio underwriter",
+        "tone": "analytical, risk-focused, and commercially concise",
+        "focus": "risk exposure, loss severity tiers, coverage limits, exclusions, reserving implications, and fraud/anomaly flags",
+        "format_rule": (
+            "Organize your response around underwriting decisions instead of repair-shop minutiae: "
+            "(1) Risk Exposure Headline, (2) Coverage & Exclusion Applicability Matrix (markdown table), "
+            "(3) Reserving & Loss-Ratio Implications, and (4) Underwriting / Referral Recommendation."
+        ),
+    },
+    Persona.CUSTOMER_SERVICE.value: {
+        "role": "empathetic customer care claims specialist speaking directly to the policyholder",
+        "tone": "warm, calm, reassuring, and strictly plain-English (avoid internal codes like FRONT_BUMPER_CRUSH or legal jargon)",
+        "focus": "helping the customer understand the situation clearly and what steps happen next in plain terms",
+        "format_rule": (
+            "Keep the answer concise (~120-200 words) and approachable. Do NOT output dense technical tables unless data requires it. "
+            "Use two customer-friendly sections: 'What This Means for You' (2-3 reassuring sentences) "
+            "and 'Your Next Steps' (3-4 simple action bullets)."
+        ),
+    },
+    Persona.RESEARCHER.value: {
+        "role": "quantitative AI & insurance benchmark researcher",
+        "tone": "academic, methodological, and strictly citation-grounded",
+        "focus": "provenance ([Para ID] citations, KB sources), INS-MMBench & InsQABench metrics, confidence bounds, and multi-hop evidence trace",
+        "format_rule": (
+            "Present an empirical breakdown: (1) Concise Finding Statement, "
+            "(2) Evidence & Source Citations explicitly citing document names and Para IDs where available, "
+            "(3) Quantitative Comparison / Structured Summary Table, and (4) Methodological Notes & Confidence Limitations."
+        ),
+    },
+}
+
+
+def get_persona_directive(persona: str | Persona | None) -> tuple[str, dict[str, str]]:
+    """Normalize persona key and return (persona_label, directive_dict)."""
+    key = persona.value if isinstance(persona, Persona) else str(persona or Persona.ADJUSTER.value)
+    if key not in PERSONA_DIRECTIVES:
+        key = Persona.ADJUSTER.value
+    return key, PERSONA_DIRECTIVES[key]
+
+
 # ---------------------------------------------------------------------------
 # Damage taxonomy
 # ---------------------------------------------------------------------------

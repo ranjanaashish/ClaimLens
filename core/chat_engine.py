@@ -18,10 +18,11 @@ from typing import Any
 from PIL import Image
 
 from core.response_renderer import ChatResponse
+from core.schema import get_persona_directive
 
 
 # ---------------------------------------------------------------------------
-# Keyword sets for routing
+# Keyword sets & helpers for routing
 # ---------------------------------------------------------------------------
 
 _DAMAGE_KEYWORDS = {
@@ -35,6 +36,27 @@ _POLICY_KEYWORDS = {
     "liability", "comprehensive", "collision coverage", "underwrite",
     "adjuster", "settlement", "subrogation", "indemnity",
 }
+
+_DB_QUERY_RE = re.compile(
+    r"\b(?:feedback\s+(?:database|db|records?|entries|rows?|stats?|summary|logs?)|"
+    r"(?:how\s+many|count|number\s+of|list|show|summarize)\s+(?:human\s+)?(?:feedback|overrides?|entries|records)|"
+    r"overrides?\s+(?:in|from)\s+(?:the\s+)?(?:database|db|feedback)|"
+    r"sqlite|sql-react|database\s+summary)\b",
+    re.IGNORECASE,
+)
+
+
+def _trace_to_dicts(trace_steps: list[Any]) -> list[dict[str, Any]]:
+    """Serialize ReActStep dataclass instances into UI-friendly dicts."""
+    return [
+        {
+            "step": getattr(s, "step", idx + 1),
+            "action_type": getattr(s, "action_type", "Step"),
+            "thought": getattr(s, "thought", ""),
+            "observation": getattr(s, "observation", ""),
+        }
+        for idx, s in enumerate(trace_steps or [])
+    ]
 
 
 def _has_keywords(text: str, kw_set: set[str]) -> bool:
@@ -72,6 +94,7 @@ def _run_vlm(
     ollama_url = settings.get("ollama_base_url", "http://localhost:11434")
     ollama_model = settings.get("ollama_vlm_model") or "llava"
     rest_ep = settings.get("vlm_rest_endpoint") or None
+    persona_label, _ = get_persona_directive(settings.get("rag_persona", "Adjuster"))
 
     try:
         result = vlm_adapter.assess_damage(
@@ -87,6 +110,7 @@ def _run_vlm(
             ollama_model=ollama_model,
             rest_endpoint=rest_ep,
             user_prompt=prompt,
+            persona=persona_label,
         )
     except Exception as exc:
         safe_exc = _sanitize_error(str(exc))
@@ -135,19 +159,42 @@ def _run_vlm(
     else:
         summary = f"Visual assessment of **{result.subject or 'specimen'}**: **{result.status_label or result.severity}**."
 
-    # Ground VLM findings with RAG knowledge base ONLY when domain is vehicle
+    # Ground VLM findings with InsQABench RAG-ReAct + legacy vector RAG when domain is vehicle
     rag_sources: list[str] = []
     rag_citations: list[dict] = []
+    react_trace: list[dict[str, Any]] = []
+    insqa_mode = ""
     if settings.get("enable_rag", True) and domain == "vehicle":
+        damage_str = " ".join(result.damage_codes or [])
+        rag_query = f"{damage_str} {result.severity} {prompt}"
         try:
-            from core.rag_agent import retrieve_context
-            damage_str = " ".join(result.damage_codes or [])
-            rag_query = f"{damage_str} {result.severity} {prompt}"
-            _, cits = retrieve_context(rag_query, top_k=3)
-            rag_sources = [c.source for c in cits]
-            rag_citations = [c.to_dict() for c in cits]
+            rr_engine = _get_rag_react_engine()
+            rr_hits = rr_engine.run(rag_query)
+            para_map = {p.para_id: p for p in rr_engine.paragraphs}
+            for pid in rr_hits.cited_para_ids[:3]:
+                para = para_map.get(pid)
+                if para:
+                    src_tag = f"{para.source} [Para ID {para.para_id}]"
+                    rag_sources.append(src_tag)
+                    rag_citations.append({
+                        "source": f"{para.source} — {para.heading} [Para ID {para.para_id}]",
+                        "snippet": para.text[:280] + ("…" if len(para.text) > 280 else ""),
+                        "page": None,
+                    })
+            if rr_hits.trace:
+                react_trace = _trace_to_dicts(rr_hits.trace)
+                insqa_mode = f"RAG-ReAct ({rr_hits.iterations} hop{'s' if rr_hits.iterations != 1 else ''})"
         except Exception as e:
-            print(f"[RAG] VLM grounding error: {e}")
+            print(f"[RAG-ReAct] VLM grounding notice: {e}")
+
+        if not rag_citations:
+            try:
+                from core.rag_agent import retrieve_context
+                _, cits = retrieve_context(rag_query, top_k=3)
+                rag_sources = [c.source for c in cits]
+                rag_citations = [c.to_dict() for c in cits]
+            except Exception as e:
+                print(f"[RAG] VLM grounding error: {e}")
 
     return ChatResponse(
         type="assessment",
@@ -156,6 +203,11 @@ def _run_vlm(
         annotated_image=annotated,
         sources=rag_sources,
         citations=rag_citations,
+        metadata={
+            "persona": persona_label,
+            "insqa_mode": insqa_mode,
+            "react_trace": react_trace,
+        },
     )
 
 
@@ -187,17 +239,20 @@ def _run_llm(
     api_key = settings.get("llm_api_key") or None
     ollama_url = settings.get("ollama_base_url", "http://localhost:11434")
     enable_rag = settings.get("enable_rag", True)
-    persona = settings.get("rag_persona", "Adjuster")
+    persona_label, p_dir = get_persona_directive(settings.get("rag_persona", "Adjuster"))
 
     sources: list[str] = []
     citations_data: list[dict] = []
+    react_trace: list[dict[str, Any]] = []
+    insqa_modes: list[str] = []
     context = ""
+    rr_answer = ""
 
     # 1. Retrieve domain knowledge via single-shot RAG + multi-hop RAG-ReAct
     if enable_rag:
         try:
             from core.rag_agent import retrieve_context
-            context, cits = retrieve_context(prompt, top_k=4)
+            context, cits = retrieve_context(prompt, top_k=3)
             sources = [c.source for c in cits]
             citations_data = [c.to_dict() for c in cits]
         except Exception as exc:
@@ -207,21 +262,38 @@ def _run_llm(
             try:
                 rr_engine = _get_rag_react_engine()
                 rr_hits = rr_engine.run(prompt)
-                if rr_hits.cited_sources:
-                    existing_snippets = {c.get("snippet", "")[:80] for c in citations_data}
-                    for s_src in rr_hits.cited_sources:
-                        if s_src not in sources:
-                            sources.append(s_src)
-                    if rr_hits.answer and rr_hits.answer[:80] not in existing_snippets:
-                        context = (context + "\n\n---\n\nMulti-Hop Clause Trace:\n" + rr_hits.answer).strip()
+                para_map = {p.para_id: p for p in rr_engine.paragraphs}
+                existing_snips = {c.get("snippet", "")[:80] for c in citations_data}
+                react_cits: list[dict[str, Any]] = []
+                for pid in rr_hits.cited_para_ids[:3]:
+                    para = para_map.get(pid)
+                    if not para:
+                        continue
+                    src_tag = f"{para.source} [Para ID {para.para_id}]"
+                    if src_tag not in sources:
+                        sources.insert(0, src_tag)
+                    snip = para.text[:280] + ("…" if len(para.text) > 280 else "")
+                    if snip[:80] not in existing_snips:
+                        react_cits.append({
+                            "source": f"{para.source} — {para.heading} [Para ID {para.para_id}]",
+                            "snippet": snip,
+                            "page": None,
+                        })
+                if react_cits:
+                    citations_data = react_cits + citations_data
+                if rr_hits.answer:
+                    rr_answer = rr_hits.answer
+                    context = (context + "\n\n---\n\nInsQABench Multi-Hop Clause Trace:\n" + rr_hits.answer).strip()
+                if rr_hits.trace:
+                    react_trace.extend(_trace_to_dicts(rr_hits.trace))
+                    insqa_modes.append(f"RAG-ReAct ({rr_hits.iterations} hop{'s' if rr_hits.iterations != 1 else ''})")
             except Exception as exc:
                 print(f"[RAG-ReAct] Multi-hop retrieval notice: {exc}")
 
     # Optional structured Database QA augmentation via SQL-ReAct on feedback.db
     sql_context = ""
     db_path = Path(__file__).parent.parent / "data" / "feedback.db"
-    p_low = prompt.lower()
-    if db_path.exists() and any(k in p_low for k in ("feedback database", "feedback records", "how many overrides", "feedback stats", "database summary")):
+    if db_path.exists() and _DB_QUERY_RE.search(prompt):
         try:
             from core.insqa_tools import SQLReActEngine
             sql_eng = SQLReActEngine(db_path, max_iterations=2, preview_k=5)
@@ -231,55 +303,76 @@ def _run_llm(
                     f"Executed SQL: {sql_res.executed_sql}\n"
                     f"{sql_res.answer}"
                 )
+                if "feedback.db (SQL-ReAct)" not in sources:
+                    sources.insert(0, "feedback.db (SQL-ReAct)")
+                citations_data.insert(0, {
+                    "source": f"feedback.db [SQL-ReAct · {sql_res.row_count} row(s)]",
+                    "snippet": f"SQL: {sql_res.executed_sql} -> {sql_res.answer[:220]}",
+                    "page": None,
+                })
+                if sql_res.trace:
+                    react_trace.extend(_trace_to_dicts(sql_res.trace))
+                insqa_modes.append(f"SQL-ReAct ({sql_res.iterations} iter)")
         except Exception as exc:
             print(f"[SQL-ReAct] DB lookup notice: {exc}")
 
-    # In stub mode, use canned response with citations (or verified DB result if queried)
+    meta = {
+        "persona": persona_label,
+        "insqa_mode": " + ".join(insqa_modes),
+        "react_trace": react_trace,
+    }
+
+    # In stub mode, surface real SQL-ReAct / RAG-ReAct output or persona-aware stub fallback
     if provider == "stub" or model == "stub":
         if sql_context:
             return ChatResponse(
                 type="text",
-                text=f"**Feedback Database Query Result (feedback.db)**\n\n{sql_context}",
-                sources=["feedback.db"] + sources,
-                citations=citations,
+                text=f"**[{persona_label}] Feedback Database Query Result (`feedback.db`)**\n\n{sql_context}",
+                sources=sources or ["feedback.db"],
+                citations=citations_data,
+                metadata=meta,
+            )
+        if rr_answer and "No directly supporting insurance clause" not in rr_answer:
+            return ChatResponse(
+                type="text",
+                text=f"**[{persona_label} View — InsQABench Grounded Answer]**\n\n{rr_answer}",
+                sources=sources,
+                citations=citations_data,
+                metadata=meta,
             )
         try:
             from core.rag_agent import query
             answer_rag, stub_cits = query(
                 question=prompt,
-                persona=persona,
+                persona=persona_label,
                 llm_provider="stub",
                 llm_model="stub",
             )
             return ChatResponse(
                 type="text",
-                text=answer_rag,
-                sources=[c.source for c in stub_cits],
-                citations=[c.to_dict() for c in stub_cits],
+                text=f"**[{persona_label} Mode]** {answer_rag}",
+                sources=sources or [c.source for c in stub_cits],
+                citations=citations_data or [c.to_dict() for c in stub_cits],
+                metadata=meta,
             )
         except Exception:
             pass
 
-    # 2. Build domain-aware structured system prompt
+    # 2. Build persona-distinct, domain-aware system prompt
     system = (
-        f"You are ClaimLens, an advanced multimodal assessment and analytical AI operating in {persona} mode.\n"
-        "You provide factual, precise, structured answers across multiple domains:\n"
-        "- Agriculture, crops, botanical health, plant diseases, pathogens & treatments\n"
-        "- Vehicles, collision damage, mechanical inspection, repair estimates & insurance claims\n"
-        "- Property, structural assessment & insurance policies\n\n"
-        "STRUCTURE YOUR RESPONSE WITH THE FOLLOWING SECTIONS:\n"
-        "1. 📌 **Executive Summary**: 2–3 clear sentences answering the prompt directly.\n"
-        "2. 📊 **Key Facts & Figures**: Concrete numbers, statistics, percentages, costs, or metric ranges.\n"
-        "3. 📋 **Tabular Breakdown**: A clean markdown table organizing relevant items, categories, symptoms, actions, or comparisons.\n"
-        "4. 🧠 **Detailed Factual Analysis**: In-depth explanation with technical/scientific mechanisms and actionable recommendations.\n\n"
-        "Be factual, avoid generic fluff, and cite specific standards or taxonomy when relevant."
+        f"You are ClaimLens acting strictly as a {p_dir['role']} (Persona: {persona_label}).\n"
+        f"TONE & VOICE: {p_dir['tone']}.\n"
+        f"ANALYTICAL PRIORITY: {p_dir['focus']}.\n"
+        f"REQUIRED FORMAT FOR THIS PERSONA:\n{p_dir['format_rule']}\n\n"
+        "You cover vehicles/collision claims, agriculture/crops, and property/structural assessments. "
+        "Stay factually accurate, never fabricate figures, and honor the persona's voice and structure."
     )
     if context and _has_keywords(prompt, _DAMAGE_KEYWORDS | _POLICY_KEYWORDS):
         system += (
-            "\n\n--- VERIFIED INSURANCE KNOWLEDGE BASE EXCERPTS ---\n"
+            "\n\n--- VERIFIED INSURANCE KNOWLEDGE BASE EXCERPTS (with InsQABench Multi-Hop Para IDs) ---\n"
             f"{context}\n"
             "--- END KNOWLEDGE BASE EXCERPTS ---\n"
-            "Please ground your vehicle/insurance explanation in these verified domain documents and cite the sources."
+            "Ground your answer in these excerpts and reference the source filenames or [Para ID ...] where appropriate for this persona."
         )
     if sql_context:
         system += (
@@ -327,6 +420,7 @@ def _run_llm(
         text=text,
         sources=sources,
         citations=citations_data,
+        metadata=meta,
     )
 
 

@@ -187,7 +187,7 @@ with st.expander(_settings_label(), expanded=st.session_state._settings_open):
             st.session_state.gemini_api_key = gk
             if st.session_state.llm_provider == "gemini" and gk and not st.session_state.llm_api_key:
                 st.session_state.llm_api_key = gk
-            cur_vm = st.session_state.get("gemini_vlm_model", "gemini-3.6-flash")
+            cur_vm = st.session_state.get("gemini_vlm_model", "gemini-3.5-flash-lite")
             idx_vm = vlm_models.index(cur_vm) if cur_vm in vlm_models else 0
             v_chosen = st.selectbox("Vision Model", vlm_models, index=idx_vm, key="_set_vlm_model")
             st.session_state.gemini_vlm_model = v_chosen
@@ -503,7 +503,7 @@ if prompt:
     settings = {
         "vlm_backend":          st.session_state.vlm_backend,
         "gemini_api_key":       st.session_state.gemini_api_key,
-        "gemini_vlm_model":     st.session_state.get("gemini_vlm_model", "gemini-3.6-flash"),
+        "gemini_vlm_model":     st.session_state.get("gemini_vlm_model", "gemini-3.5-flash-lite"),
         "openrouter_vlm_key":   st.session_state.get("openrouter_vlm_key", ""),
         "openrouter_vlm_model": st.session_state.get("openrouter_vlm_model", "meta-llama/llama-3.2-11b-vision-instruct:free"),
         "openai_vlm_key":       st.session_state.get("openai_vlm_key", ""),
@@ -621,7 +621,7 @@ with st.expander("Import from Dataset File (TSV / CSV / Excel)", expanded=False)
                 _settings = {
                     "vlm_backend":          st.session_state.vlm_backend,
                     "gemini_api_key":       st.session_state.gemini_api_key,
-                    "gemini_vlm_model":     st.session_state.get("gemini_vlm_model", "gemini-3.6-flash"),
+                    "gemini_vlm_model":     st.session_state.get("gemini_vlm_model", "gemini-3.5-flash-lite"),
                     "openrouter_vlm_key":   st.session_state.get("openrouter_vlm_key", ""),
                     "openrouter_vlm_model": st.session_state.get("openrouter_vlm_model", "meta-llama/llama-3.2-11b-vision-instruct:free"),
                     "openai_vlm_key":       st.session_state.get("openai_vlm_key", ""),
