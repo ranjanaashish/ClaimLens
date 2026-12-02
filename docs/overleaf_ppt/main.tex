@@ -580,7 +580,54 @@
 \end{frame}
 
 % ===========================================================================
-% SLIDE 21: FINDINGS — RESEARCH QUESTION 3
+% SLIDE 21: FINDINGS — RAGAS PROGRESSIVE MODEL EVALUATION
+% ===========================================================================
+\begin{frame}{FINDINGS — RAGAS PROGRESSIVE MODEL EVALUATION}
+  \footnotesize
+  \textbf{\color{BitNavy}End-to-End Trajectory ($n=10$ Queries):} Tracking canonical \textbf{RAGAS} scores (Es et al., 2023) from ungrounded baseline through initial repository Single-Shot RAG to InsQABench \textbf{RAG-ReAct} and Full Hybrid persona routing.
+  \vspace{6pt}
+
+  \renewcommand{\arraystretch}{1.22}
+  \setlength{\tabcolsep}{3.5pt}
+  \fontsize{8}{9.8}\selectfont
+  \begin{tabular}{|l|c|c|c|c|c|}
+    \hline
+    \rowcolor{AccentBlue}
+    \color{white}\textbf{ClaimLens Stage} & \color{white}\textbf{Faith.} & \color{white}\textbf{Ans.\ Rel.} & \color{white}\textbf{Ctx.\ Prec.} & \color{white}\textbf{Ctx.\ Rec.} & \color{white}\textbf{RAGAS Mean} \\
+    \hline
+    Stage 0: Base LLM (Zero-Shot, No RAG) & 0.00\% & 65.94\% & 0.00\% & 0.00\% & 16.49\% \\
+    \rowcolor{RowAlt}
+    Stage 1: Initial Repo (Single-Shot RAG) & \textbf{92.50\%} & 57.42\% & 82.50\% & 46.67\% & 69.77\% \\
+    \textbf{Stage 2: InsQABench (RAG-ReAct)} & 87.50\% & \textbf{57.89\%} & \textbf{92.50\%} & 65.50\% & \color{TealGain}\textbf{75.85\%} \\
+    \rowcolor{RowAlt}
+    Stage 3: Full Hybrid (+ Persona Directives) & 80.00\% & 54.65\% & 78.56\% & \color{TealGain}\textbf{73.33\%} & 71.63\% \\
+    \hline
+  \end{tabular}
+
+  \vspace{7pt}
+  \begin{itemize}\setlength\itemsep{3.5pt}
+    \item \textbf{Grounding Jump (Stage 0 $\to$ 1):} Enabling initial Single-Shot RAG lifts Faithfulness ($0\% \to 92.50\%$) and RAGAS composite ($16.49\% \to 69.77\%$), though single-pass lookup misses cross-referenced clauses ($46.67\%$ Recall).
+    \item \textbf{InsQABench Peak (Stage 2):} Multi-hop \texttt{RAG-ReAct} raises Context Precision (\textbf{+10.00\%}) and Context Recall (\textbf{+18.83\%}), achieving the highest composite score (\textbf{75.85\%}).
+    \item \textbf{Maximum Coverage (Stage 3):} Unifying Single-Shot + \texttt{RAG-ReAct} with persona framing maximizes Context Recall at \textbf{73.33\%} (\textbf{+26.66\%} vs.\ Stage 1).
+  \end{itemize}
+\end{frame}
+
+% ===========================================================================
+% SLIDE 22: FIGURE 6 - RAGAS MODEL EVOLUTION
+% ===========================================================================
+\begin{frame}{FINDINGS — RAGAS PROGRESSION ACROSS ARCHITECTURAL STAGES}
+  \begin{center}
+    \includegraphics[height=0.56\textheight]{figures/fig_4_5_ragas_model_evolution.png}\par
+    \vspace{2pt}
+    {\footnotesize\textbf{Figure 6:} Progressive RAGAS comparison from Base Zero-Shot LLM through Initial Repo RAG to InsQABench RAG-ReAct and Full Hybrid.}\par
+  \end{center}
+  \vspace{1pt}
+  \noindent\parbox{\linewidth}{\footnotesize\justifying
+  \textbf{Key Observation:} Every architectural stage resolves a targeted bottleneck—grounded retrieval elevates Faithfulness (Stage 1), multi-hop query expansion raises Context Precision to \textbf{92.5\%} and Composite score to \textbf{75.85\%} (Stage 2), and combined retrieval + persona routing pushes Context Recall to \textbf{73.33\%} (Stage 3).}
+\end{frame}
+
+% ===========================================================================
+% SLIDE 23: FINDINGS — RESEARCH QUESTION 3
 % ===========================================================================
 \begin{frame}{FINDINGS — RESEARCH QUESTION 3 (SQL-REACT)}
   \footnotesize
@@ -599,10 +646,64 @@
       \begin{center}
         \includegraphics[width=\linewidth]{figures/fig_4_2_database_qa_comparison.png}\par
         \vspace{2pt}
-        {\footnotesize\textbf{Figure 6:} Two-Round SQL vs.\ SQL-ReAct comparison.}
+        {\footnotesize\textbf{Figure 7:} Two-Round SQL vs.\ SQL-ReAct comparison.}
       \end{center}
     \end{column}
   \end{columns}
+\end{frame}
+
+% ===========================================================================
+% SLIDE 24: PUBLISHED BENCHMARKS FROM REFERRED SOURCES
+% ===========================================================================
+\begin{frame}{BENCHMARK SCORES FROM REFERRED SOURCES}
+  \renewcommand{\arraystretch}{1.14}
+  \setlength{\tabcolsep}{3pt}
+  \fontsize{7.4}{8.9}\selectfont
+  \begin{tabular}{|l|l|l|l|}
+    \hline
+    \rowcolor{AccentBlue}
+    \color{white}\textbf{Referred Source \& Task} &
+    \color{white}\textbf{Baseline / Ref.\ Model} &
+    \color{white}\textbf{Enhanced Score} &
+    \color{white}\textbf{Key Benchmark Gain} \\
+    \hline
+    \lcell{3.2cm}{Initial Repo (INS-MMBench, $n=520$)} &
+    \lcell{3.2cm}{Baseline VLM (5 cats.)} &
+    \lcell{3.35cm}{ClaimLens: 84.2\% Acc / 0.814 F1} &
+    \lcell{3.45cm}{Damage +7.1\%, Fraud +8.6\% (GPT-4V: 88.1\%)} \\
+    \hline
+    \rowcolor{RowAlt}
+    \lcell{3.2cm}{InsQABench Commonsense ($n=990/100$)} &
+    \lcell{3.2cm}{Baichuan2 / GLM4 / Qwen1.5} &
+    \lcell{3.35cm}{LoRA FT GLM4: F1 45.60 / AVG 71.08} &
+    \lcell{3.45cm}{F1 +11.72, Rubric AVG +3.85} \\
+    \hline
+    \lcell{3.2cm}{InsQABench DB QA ($n=546$)} &
+    \lcell{3.2cm}{Wenxin (24.35) / GPT-3.5 (33.15)} &
+    \lcell{3.35cm}{+ SQL-ReAct: GPT-3.5 ACC 50.73} &
+    \lcell{3.45cm}{SQL-ReAct +17.58 ACC, +8.98 ROUGE-L} \\
+    \hline
+    \rowcolor{RowAlt}
+    \lcell{3.2cm}{InsQABench DB QA ($n=546$)} &
+    \lcell{3.2cm}{Baichuan2 (4.89) / Qwen1.5 (35.27)} &
+    \lcell{3.35cm}{FT SQL-ReAct: 52.50 / 57.41 ACC} &
+    \lcell{3.45cm}{Qwen1.5 +22.14 ACC, 39.09 ROUGE-L} \\
+    \hline
+    \lcell{3.2cm}{InsQABench Clause QA ($n=100$ Rubric)} &
+    \lcell{3.2cm}{ChatPDF 69.60 / GPT-4 76.23 / Kimi 79.29} &
+    \lcell{3.35cm}{GLM4 FT+RAG: 73.64 $\to$ \textbf{83.63}} &
+    \lcell{3.45cm}{RAG-ReAct +9.99 AVG; beats GPT-4 \& Kimi} \\
+    \hline
+    \rowcolor{RowAlt}
+    \lcell{3.2cm}{InsQABench Clause QA ($n=870$ Rule)} &
+    \lcell{3.2cm}{Qwen1.5 Base (45.17 F1 / 31.95 RL)} &
+    \lcell{3.35cm}{Qwen1.5 FT: 72.66 F1 / 87.20 RL} &
+    \lcell{3.45cm}{F1 +27.49, ROUGE-L +55.25} \\
+    \hline
+  \end{tabular}
+  \vspace{4pt}
+  \noindent\parbox{\linewidth}{\footnotesize\justifying
+  \textbf{Synthesis:} Across both external reference repositories—ClaimLens's initial \textit{INS-MMBench} suite and \textit{InsQABench} (Ding et al., 2025, Tables 3--7)—domain adaptation and iterative ReAct reasoning consistently deliver the largest gains on complex clause retrieval and entity-mismatched SQL queries.}
 \end{frame}
 
 % ===========================================================================
@@ -671,9 +772,10 @@
 % SLIDE 25: REFERENCES
 % ===========================================================================
 \begin{frame}{REFERENCES}
-  \fontsize{7.5}{9.3}\selectfont
-  \begin{enumerate}\setlength\itemsep{2pt}
+  \fontsize{7.1}{8.7}\selectfont
+  \begin{enumerate}\setlength\itemsep{1.4pt}
     \item Ding, J., Feng, K., Lin, B., Cai, J., Wang, Q., Xie, Y., Zhang, X., Wei, Z., \& Chen, W.\ (2025). InsQABench: Benchmarking Chinese Insurance Domain Question Answering with Large Language Models. \textit{arXiv preprint arXiv:2501.10943v1}.
+    \item Es, S., James, J., Espinosa-Anke, L., \& Schockaert, S.\ (2023). RAGAS: Automated evaluation of retrieval augmented generation. \textit{arXiv preprint arXiv:2309.15217}.
     \item Yao, S., Zhao, J., Yu, D., Du, N., Shafran, I., Narasimhan, K., \& Cao, Y.\ (2022). ReAct: Synergizing reasoning and acting in language models. \textit{arXiv preprint arXiv:2210.03629}.
     \item Chen, J., Xiao, S., Zhang, P., Luo, K., Lian, D., \& Liu, Z.\ (2024). BGE M3-Embedding: Multi-lingual, multi-functionality, multi-granularity text embeddings. \textit{arXiv preprint arXiv:2402.03216}.
     \item Hu, E.\ J., Shen, Y., Wallis, P., Allen-Zhu, Z., Li, Y., Wang, S., Wang, L., \& Chen, W.\ (2021). LoRA: Low-Rank Adaptation of Large Language Models. \textit{arXiv preprint arXiv:2106.09685}.
