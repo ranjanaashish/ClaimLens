@@ -12,71 +12,69 @@
 
 > **Live Web Application**: Open and use ClaimLens directly in your browser on **[Streamlit Community Cloud](https://share.streamlit.io/ranjanaashish/claimlens/main/streamlit_app.py)**.
 
-ClaimLens is an enterprise-grade multimodal artificial intelligence platform designed for automated visual damage evaluation, agricultural and crop health inspection, property loss estimation, and policy-grounded insurance adjudication. Built on state-of-the-art Vision-Language Models (VLMs) and Retrieval-Augmented Generation (RAG), ClaimLens transforms unstructured visual inspections into verified, actionable engineering assessments.
+ClaimLens is a multimodal insurance intelligence application for automated visual damage inspection, policy clause grounding, and relational claims querying. It combines pluggable Vision-Language Models (VLMs), FAISS vector retrieval, and InsQABench iterative ReAct loops (**RAG-ReAct** and **SQL-ReAct**) inside one persona-adaptive Streamlit workspace.
 
 ---
 
 ## Key Highlights
 
-- **Multi-Domain Visual Inspection**: Evaluates vehicle collision impact, agricultural blight and canopy health, structural roof and building damage, and arbitrary physical artifacts without cross-domain hallucinations.
-- **Structured Factual Reporting**: Every inspection produces four deterministic deliverables: Executive Summary, Key Figures KPI Grid, Tabular Component Breakdown with OEM-grade action procedures, and Technical Diagnostic Reasoning.
-- **Retrieval-Augmented Domain Grounding (RAG)**: Integrates vector search (FAISS + MiniLM) across statutory damage taxonomies, policy clauses, severity rubrics, and claims precedents with clickable citations.
-- **Persona-Adaptive Feedback & Fine-Tuning Pipeline**: Context-aware human-in-the-loop critique capture (Adjuster, Underwriter, Customer Service, Researcher) exporting directly into DPO (Direct Preference Optimization) and SFT (Supervised Fine-Tuning) JSONL training pairs.
-- **Clean, Minimalist Human Interface**: Inspired by ChatGPT and HimalAI; features native Dark/Light theme switching, responsive multi-column layouts, zero emoji clutter, and strict visual ergonomics.
-- **Pluggable Model Architecture**: Native support for Google Gemini Vision, OpenRouter (Llama 3.2 Vision, Qwen 2.5 VL, Claude), OpenAI (GPT-4o), local offline Ollama (LLaVA), custom REST endpoints, and zero-dependency Stub mode.
-- **INS-MMBench Benchmark Compliance**: Evaluated against the comprehensive multimodal insurance benchmark (INS-MMBench) with automated TSV, CSV, and Excel batch processing workflows.
+- **Multi-Domain Visual Assessment**: Routes automotive collisions, crop disease leaves, structural property damage, and general artifacts cleanly without cross-domain policy bleed.
+- **InsQABench ReAct Grounding**: Combines 3-hop **RAG-ReAct** over `111` parsed policy paragraphs (`[Para ID | Source]` citations, $\cos < 0.80$ distractor filtering) with read-only **SQL-ReAct** (`LIKE` fuzzy recovery on `data/feedback.db`).
+- **Persona-Adaptive Output**: Adjusts tone, depth, and structured card formatting across four operational roles (`Adjuster`, `Underwriter`, `Customer Service`, `Researcher / Demo`) in both chat and vision inference.
+- **Pluggable VLM & LLM Routing**: Supports Google Gemini (defaulting to low-latency `gemini-3.5-flash-lite` with fallback to 3.6/3.7 Flash), OpenRouter, OpenAI, local Ollama, custom REST endpoints, and zero-dependency Stub mode.
+- **DPO / SFT Feedback Capture**: Logs role-tagged feedback pairs into `data/fine_tuning_feedback.jsonl` for downstream LoRA/DPO fine-tuning.
+- **Benchmarking Ready**: Includes evaluation scripts for **INS-MMBench**, **InsQABench** (`Clause QA`, `Database QA`, Dual-Objective Loss), and **RAGAS** (`scripts/run_insqa_eval.py`, `scripts/run_ragas_eval.py`).
 
 ---
 
-## System Architecture
+## High-Level Architecture
+
+![ClaimLens High-Level Architecture](docs/figures/fig_3_0_system_architecture.png)
 
 ```mermaid
 flowchart TD
     subgraph ClientLayer [Client Interface]
-        UI[Streamlit Clean UI / Dark & Light Theme]
-        Input[Prompt Input & Image Uploader]
-        Batch[INS-MMBench TSV Batch Importer]
+        UI[Streamlit Clean UI - Dark / Light Theme]
+        Input[Chat Prompt & Image Uploader]
+        Batch[INS-MMBench TSV / CSV Importer]
     end
 
-    subgraph RouterLayer [Orchestration & Dispatch]
-        Router[Chat Engine & Turn Dispatcher]
-        PersonaSel[Persona Selector: Adjuster / Underwriter / CS / Researcher]
+    subgraph RouterLayer [Orchestration & Isolation]
+        Router[Turn Dispatcher & Domain Gate - core/chat_engine.py]
+        Persona[Persona Directives - Adjuster / Underwriter / CS / Researcher]
+        Creds[Server-Side Secret Resolution & Token Redaction]
     end
 
-    subgraph VisionLayer [Vision-Language Engine]
-        VLM_Adapter[VLM Adapter Interface]
-        Gemini[Google Gemini 3.6 / 3.7 Flash]
-        OpenRouter[OpenRouter Vision / Llama 3.2 / Qwen 2.5 VL]
-        Ollama[Local Ollama / LLaVA]
-        REST[Custom REST / Triton / FastAPI]
-        StubVLM[Deterministic Stub Evaluator]
+    subgraph ExecutionEngines [Multimodal & ReAct Engines]
+        VLM[VLM Adapter - Gemini / OpenRouter / OpenAI / Ollama / Stub]
+        RAG[FAISS + RAG-ReAct Engine - core/insqa_tools.py]
+        SQL[Read-Only SQL-ReAct Engine - Fuzzy LIKE Fallback]
     end
 
-    subgraph RAGLayer [Domain Grounding & RAG]
-        FAISS[(FAISS Vector Index)]
-        KB[Knowledge Base: Policy Clauses, Taxonomy v2, Severity Rubrics]
-        Retriever[Lexical & Dense Vector Retriever]
+    subgraph DataStores [Knowledge, Database & Feedback]
+        KB[(8 KB Files - 111 Clauses + FAISS Index)]
+        DB[(SQLite Claims & Feedback - data/feedback.db)]
+        DPO[(Preference Store - data/fine_tuning_feedback.jsonl)]
     end
 
-    subgraph OutputLayer [Structured Delivery & Fine-Tuning]
-        Renderer[Domain-Adaptive Response Renderer]
-        DPO_Logger[Human-in-the-Loop Feedback Logger]
-        TrainingJSONL[(data/fine_tuning_feedback.jsonl)]
+    subgraph DeliveryLayer [Rendering & Evaluation]
+        Renderer[4-Section Card Renderer + Expandable ReAct Trace]
+        Eval[Metrics Dashboard - INS-MMBench, Rubric, RAGAS]
     end
 
     Input --> Router
     Batch --> Router
-    Router --> PersonaSel
-    Router --> VLM_Adapter
-    VLM_Adapter --> Gemini & OpenRouter & Ollama & REST & StubVLM
-    VLM_Adapter --> Router
-    Router --> Retriever
-    Retriever <--> FAISS
-    Retriever <--> KB
-    Router --> Renderer
+    Creds -.-> Router
+    Router --> Persona
+    Persona --> VLM & RAG & SQL
+    VLM --> Renderer
+    RAG <--> KB
+    RAG --> Renderer
+    SQL <--> DB
+    SQL --> Renderer
     Renderer --> UI
-    UI --> DPO_Logger
-    DPO_Logger --> TrainingJSONL
+    UI --> DPO
+    UI --> Eval
 ```
 
 ---
@@ -226,63 +224,65 @@ ClaimLens/
 │   ├── 3_metrics.py              # Quantitative evaluation & radar charts
 │   └── 4_batch_view.py           # Table review & batch evaluation dashboard
 ├── core/
-│   ├── chat_engine.py            # Multimodal prompt routing & turn coordination
-│   ├── vlm_adapter.py            # Vision backend adapter (Gemini, OpenRouter, Ollama, REST)
-│   ├── rag_agent.py              # FAISS vector retriever & knowledge grounding
-│   ├── response_renderer.py      # Domain-adaptive HTML card rendering
-│   ├── feedback_store.py         # SQLite override store & DPO JSONL generator
-│   ├── tsv_loader.py             # High-throughput TSV/CSV dataset parser
-│   ├── llm_router.py             # Multi-provider LLM API router
-│   └── schema.py                 # Core domain dataclasses & taxonomy definitions
+│   ├── chat_engine.py              # Domain gating, SQL grounding & turn routing
+│   ├── insqa_tools.py              # RAG-ReAct, SQL-ReAct, QAE distractors & losses
+│   ├── vlm_adapter.py              # Vision backend adapter (Gemini, OpenRouter, Ollama, REST)
+│   ├── rag_agent.py                # FAISS vector retriever & knowledge grounding
+│   ├── response_renderer.py        # Domain-adaptive cards & expandable ReAct traces
+│   ├── feedback_store.py           # SQLite store & DPO/SFT JSONL logger
+│   ├── tsv_loader.py               # Batch TSV/CSV/Excel dataset loader
+│   ├── llm_router.py               # Multi-provider LLM API router
+│   └── schema.py                   # Dataclasses, taxonomies & PERSONA_DIRECTIVES
 ├── assets/
-│   └── style_chat.css            # Custom CSS system (dark/light theme, typography)
+│   └── style_chat.css              # Custom CSS styling
 ├── data/
-│   ├── knowledge_base/           # Domain policies, rubrics, and statutory taxonomies
-│   ├── sample_images/            # Reference inspection images
-│   ├── eval_results.json         # Benchmark evaluation metrics
-│   └── fine_tuning_feedback.jsonl # Generated SFT/DPO fine-tuning dataset
+│   ├── knowledge_base/             # 8 domain policy, rubric & taxonomy files
+│   ├── sample_images/              # Reference inspection images
+│   ├── eval_results.json           # INS-MMBench evaluation results
+│   ├── insqa_eval_results.json     # Clause QA & Database QA ReAct metrics
+│   ├── ragas_eval_results.json     # Progressive RAGAS evaluation metrics
+│   ├── feedback.db                 # SQLite claims & feedback store
+│   └── fine_tuning_feedback.jsonl  # Logged DPO/SFT preference pairs
 ├── docs/
-│   └── PRD.md                    # Product Requirements Document & design specifications
+│   ├── figures/                    # System architecture & evaluation charts
+│   └── PRD.md                      # Product Requirements Document
 ├── scripts/
-│   └── download_dataset.py       # INS-MMBench Hugging Face dataset downloader
+│   ├── download_dataset.py         # INS-MMBench Hugging Face dataset downloader
+│   ├── run_insqa_eval.py           # InsQABench Clause/SQL/Loss evaluation script
+│   └── run_ragas_eval.py           # Staged RAGAS benchmark script
 ├── tests/
-│   ├── test_chat_ui.py           # UI rendering and layout verification tests
-│   ├── test_feedback_integration.py # DPO logging and quality rating tests
-│   ├── test_rag_integration.py   # Vector retrieval and grounding verification
-│   └── test_tsv_loader.py        # Dataset ingestion unit tests
-├── .env.example                  # Environment variable configuration template
-├── .gitignore                    # Git exclude configuration
-├── LICENSE                       # MIT License
-└── requirements.txt              # Production dependency specifications
+│   ├── test_chat_ui.py             # UI rendering & layout verification
+│   ├── test_feedback_integration.py # DPO logging & feedback tests
+│   ├── test_insqa_tools.py         # InsQABench ReAct & math unit suite
+│   ├── test_rag_integration.py     # Vector retrieval & domain gating tests
+│   └── test_tsv_loader.py          # Dataset ingestion unit tests
+├── .env.example                    # Environment variable template
+├── .gitignore                      # Git exclude rules
+├── LICENSE                         # MIT License
+└── requirements.txt                # Dependencies
 ```
 
 ---
 
 ## Automated Verification & Testing
 
-To execute the test suite across all subsystems:
+To execute the CI test suites:
 
 ```bash
-# Chat UI & renderer tests
 python tests/test_chat_ui.py
-
-# RAG grounding & retrieval tests
 python tests/test_rag_integration.py
-
-# Persona feedback & fine-tuning storage tests
 python tests/test_feedback_integration.py
-
-# Dataset ingestion tests
 python tests/test_tsv_loader.py
+python tests/test_insqa_tools.py
 ```
 
 ---
 
 ## Security & Credential Hygiene
 
-- **Zero Hardcoded Secrets**: All API credentials must be passed via environment variables or entered live through the UI.
-- **Client-Side Storage**: In-memory session state persists user keys solely for the active session.
-- **Excluded Sensitive Files**: `.gitignore` strictly omits `.env`, virtual environments, SQLite logs, and large benchmark artifacts (>100MB).
+- **Server-Side Secret Isolation**: Host API keys resolve strictly inside backend modules (`core/llm_router.py`, `core/vlm_adapter.py`), while browser API inputs default to empty strings on the client.
+- **Error Sanitization**: Exception messages strip key/token patterns before rendering in the UI.
+- **Excluded Artifacts**: `.gitignore` excludes `.env`, virtual environments, and large binary artifacts.
 
 ---
 
