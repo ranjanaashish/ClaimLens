@@ -27,54 +27,65 @@ ClaimLens is a multimodal insurance intelligence application for automated visua
 
 ---
 
-## High-Level Architecture
-
-![ClaimLens High-Level Architecture](docs/figures/fig_3_0_system_architecture.png)
+## System Architecture
 
 ```mermaid
 flowchart TD
     subgraph ClientLayer [Client Interface]
-        UI[Streamlit Clean UI - Dark / Light Theme]
-        Input[Chat Prompt & Image Uploader]
+        UI[Streamlit Clean UI / Dark & Light Theme]
+        Input[Prompt Input & Image Uploader]
         Batch[INS-MMBench TSV / CSV Importer]
     end
 
-    subgraph RouterLayer [Orchestration & Isolation]
-        Router[Turn Dispatcher & Domain Gate - core/chat_engine.py]
-        Persona[Persona Directives - Adjuster / Underwriter / CS / Researcher]
-        Creds[Server-Side Secret Resolution & Token Redaction]
+    subgraph RouterLayer [Orchestration, Domain Gate & Security]
+        Router[Chat Engine & Turn Dispatcher]
+        PersonaSel[Persona Directives: Adjuster / Underwriter / CS / Researcher]
+        DomainGate[Domain Classifier: Vehicle / Agri / Property / General]
+        Creds[Server-Side Secret Isolation & Token Redaction]
     end
 
-    subgraph ExecutionEngines [Multimodal & ReAct Engines]
-        VLM[VLM Adapter - Gemini / OpenRouter / OpenAI / Ollama / Stub]
-        RAG[FAISS + RAG-ReAct Engine - core/insqa_tools.py]
-        SQL[Read-Only SQL-ReAct Engine - Fuzzy LIKE Fallback]
+    subgraph VisionLayer [Vision-Language Engine]
+        VLM_Adapter[VLM Adapter Interface]
+        Gemini[Google Gemini 3.5 Flash-Lite / 3.6 & 3.7 Fallback]
+        OpenRouter[OpenRouter Vision / Llama 3.2 / Qwen 2.5 VL / OpenAI]
+        Ollama[Local Ollama / LLaVA]
+        REST[Custom REST / FastAPI]
+        StubVLM[Deterministic Stub Evaluator]
     end
 
-    subgraph DataStores [Knowledge, Database & Feedback]
-        KB[(8 KB Files - 111 Clauses + FAISS Index)]
-        DB[(SQLite Claims & Feedback - data/feedback.db)]
-        DPO[(Preference Store - data/fine_tuning_feedback.jsonl)]
+    subgraph GroundingLayer [Domain Grounding, ReAct & SQL Recovery]
+        KB[(Knowledge Base: 8 Policy Docs / 111 Clauses)]
+        FAISS[(FAISS Vector Index)]
+        RAGReAct[Single-Shot RAG + 3-Hop RAG-ReAct & Para IDs]
+        FeedbackDB[(SQLite Store: data/feedback.db)]
+        SQLReAct[Read-Only SQL-ReAct & Fuzzy LIKE Recovery]
     end
 
-    subgraph DeliveryLayer [Rendering & Evaluation]
-        Renderer[4-Section Card Renderer + Expandable ReAct Trace]
-        Eval[Metrics Dashboard - INS-MMBench, Rubric, RAGAS]
+    subgraph OutputLayer [Structured Delivery & Fine-Tuning]
+        Renderer[4-Section Card Renderer & Expandable ReAct Trace]
+        DPO_Logger[Human-in-the-Loop Feedback Logger]
+        TrainingJSONL[(data/fine_tuning_feedback.jsonl)]
     end
 
     Input --> Router
     Batch --> Router
     Creds -.-> Router
-    Router --> Persona
-    Persona --> VLM & RAG & SQL
-    VLM --> Renderer
-    RAG <--> KB
-    RAG --> Renderer
-    SQL <--> DB
-    SQL --> Renderer
+    Router --> DomainGate
+    Router --> PersonaSel
+    DomainGate --> VLM_Adapter
+    VLM_Adapter --> Gemini & OpenRouter & Ollama & REST & StubVLM
+    VLM_Adapter --> Router
+    DomainGate --> RAGReAct
+    RAGReAct <--> FAISS
+    RAGReAct <--> KB
+    Router --> SQLReAct
+    SQLReAct <--> FeedbackDB
+    RAGReAct --> Renderer
+    SQLReAct --> Renderer
+    Router --> Renderer
     Renderer --> UI
-    UI --> DPO
-    UI --> Eval
+    UI --> DPO_Logger
+    DPO_Logger --> TrainingJSONL
 ```
 
 ---
